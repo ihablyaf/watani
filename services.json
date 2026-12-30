@@ -1,0 +1,66 @@
+[
+  [
+    "État civil",
+    "file-text",
+    "Acte de naissance",
+    "Commune de naissance",
+    "Guichet civil",
+    "Demandez une copie fictive pour votre dossier."
+  ],
+  [
+    "Mobilité",
+    "truck",
+    "Stationnement résidentiel",
+    "Quartier et immatriculation fictive",
+    "Mobilité",
+    "Sollicitez un permis de stationnement de quartier."
+  ],
+  [
+    "Ma ville",
+    "map-pin",
+    "Signalement de voirie",
+    "Rue et repère à proximité",
+    "Voirie",
+    "Localisez un obstacle, un trou ou un éclairage en panne."
+  ],
+  [
+    "Logement",
+    "home",
+    "Certificat de résidence",
+    "Adresse fictive",
+    "Guichet civil",
+    "Indiquez votre lieu de résidence dans la ville de démonstration."
+  ],
+  [
+    "Éducation",
+    "book-open",
+    "Bourse d’études",
+    "Établissement et niveau",
+    "Éducation",
+    "Expliquez votre projet d’études et le soutien recherché."
+  ],
+  [
+    "Vie citoyenne",
+    "users",
+    "Proposition de quartier",
+    "Quartier concerné",
+    "Participation",
+    "Proposez un aménagement et expliquez son intérêt pour les habitants."
+  ],
+  [
+    "Rendez-vous",
+    "calendar",
+    "Rendez-vous au guichet",
+    "Objet du rendez-vous",
+    "Guichet civil",
+    "Réservez un créneau au guichet central. Heure locale de la démo."
+  ],
+  [
+    "Emploi",
+    "briefcase",
+    "Candidature à un stage",
+    "Domaine et durée",
+    "Emploi",
+    "Présentez votre motivation pour un stage à la commune."
+  ]
+]

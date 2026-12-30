@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+dist/
+*.sqlite*
+*.log
+.env
+tmp/
+android/
+ios/

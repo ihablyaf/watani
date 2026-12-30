@@ -1,0 +1,99 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>WATANI | Cahier des charges</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;background:#eef4ef;color:#193832;font:11.6pt/1.47 "Segoe UI",Arial}section{position:relative;background:white;margin:12px auto;width:210mm;height:297mm;padding:16mm 18mm;break-after:page}header,footer{display:flex;justify-content:space-between;color:#08634f;font-size:10pt;font-weight:700;letter-spacing:1.1px}header{border-bottom:1px solid #b7d2ca;padding-bottom:12px;margin-bottom:26px}footer{position:absolute;bottom:13mm;left:18mm;right:18mm;color:#536e68;font-weight:500;letter-spacing:0}h1,h2,h3{line-height:1.16;color:#064c43}h1{font-size:32pt;margin:24px 0 12px}h2{font-size:24pt;margin:0 0 18px}h3{font-size:14pt;margin:22px 0 8px}p{margin:6px 0 13px}.lead{font-size:14pt;line-height:1.35;color:#39635a}img{width:100%;border-radius:18px;display:block}aside{background:#e6f4ee;padding:15px 18px;border-left:4px solid #08715b;margin:20px 0}table{width:100%;border-collapse:collapse;font-size:11pt;margin:15px 0}td,th{text-align:left;vertical-align:top;padding:10px 11px;border-bottom:1px solid #d2e4dd}th{background:#064c43;color:white;font-size:10pt}td:first-child{font-weight:600;width:27%;color:#065344}tr:nth-child(odd) td{background:#f5f9f7}.lots td:first-child{width:21%}.lots td:last-child{width:33%}strong{color:#075746}section:nth-of-type(n+4){line-height:1.36;font-size:11.2pt}section:nth-of-type(n+4) td{padding:8px 9px}section:nth-of-type(n+4) aside{margin-top:13px;padding:12px 16px}@media print{section{margin:0}body{print-color-adjust:exact}}
+</style>
+<section><header>WATANI <span>DÉVELOPPEMENT MOBILE  /  0.1</span></header>
+<img src="ville.svg" alt="Silhouette d’une ville marocaine fictive">
+<h1>Cahier des charges</h1>
+<p class="lead">Portail mobile de services publics au Maroc<br>Du dépôt d’une demande à la décision de l’agent</p>
+<h3>Problème à résoudre</h3>
+<p>Une habitante signale un lampadaire en panne. Comment sait-elle que son message est arrivé au bon service ? Si l’adresse est imprécise, comment l’agent obtient-il un complément sans lui faire déposer une nouvelle demande ?</p>
+<p>WATANI conserve une référence et un historique communs aux deux interlocuteurs. Le même principe sert à suivre une demande d’acte, un rendez-vous ou une candidature.</p>
+<aside><strong>Cadre pédagogique.</strong> Cette simulation indépendante utilise des comptes et des dossiers fictifs. Elle ne représente aucune administration et ne délivre aucun document officiel.</aside>
+<footer>Projet React Native • Équipe et responsable à confirmer <span>01 / 06</span></footer></section>
+<section><header>WATANI <span>01   /   PÉRIMÈTRE</span></header>
+<h2>Qui utilise le portail ?</h2>
+<p class="lead">Le premier prototype relie un catalogue public, un espace citoyen et une file de traitement commune aux agents.</p>
+<h3>Accès et responsabilités</h3>
+<p>Le visiteur consulte les services et crée un compte citoyen. Le citoyen dépose une demande, suit ses propres dossiers et répond aux sollicitations. L’agent examine les dossiers des huit services, motive sa décision et consulte les échanges. Seul le serveur attribue le rôle d’agent.</p>
+<h3>Les huit démarches de la première version</h3>
+<table><tr><th>Domaine</th><th>Demande</th><th>Information spécifique</th></tr>
+<tr><td>État civil</td><td>Acte de naissance</td><td>Commune de naissance</td></tr>
+<tr><td>Mobilité</td><td>Stationnement résidentiel</td><td>Quartier et véhicule fictif</td></tr>
+<tr><td>Ma ville</td><td>Signalement de voirie</td><td>Rue et repère</td></tr>
+<tr><td>Logement</td><td>Certificat de résidence</td><td>Adresse fictive</td></tr>
+<tr><td>Éducation</td><td>Bourse d’études</td><td>Établissement et niveau</td></tr>
+<tr><td>Vie citoyenne</td><td>Proposition locale</td><td>Quartier concerné</td></tr>
+<tr><td>Rendez-vous</td><td>Accueil au guichet</td><td>Objet, jour et heure</td></tr>
+<tr><td>Emploi</td><td>Candidature à un stage</td><td>Domaine et durée</td></tr></table>
+<p>Chaque formulaire demande une description. Le serveur conserve les dossiers entre deux lancements. Le citoyen peut aussi mémoriser un brouillon par service sur son appareil.</p>
+<aside><strong>Limites.</strong> Une validation indique la décision de l’agent dans la simulation. Le portail ne consulte aucun registre public et n’effectue ni paiement ni envoi à un organisme réel.</aside>
+<footer>Version 0.1 • Périmètre du prototype <span>02 / 06</span></footer></section>
+<section><header>WATANI <span>02   /   EXIGENCES FONCTIONNELLES</span></header>
+<h2>Cycle de vie d’un dossier</h2>
+<p class="lead">Chaque changement conserve la date, le statut et le message de l’intervenant. La référence reste identique jusqu’à la clôture.</p>
+<table><tr><th>État initial</th><th>Action autorisée</th><th>État obtenu</th></tr>
+<tr><td>Nouveau</td><td>Le citoyen envoie les champs requis.</td><td>Déposé</td></tr>
+<tr><td>Déposé</td><td>L’agent prend le dossier en charge.</td><td>En cours</td></tr>
+<tr><td>En cours</td><td>L’agent précise l’information manquante.</td><td>À compléter</td></tr>
+<tr><td>À compléter</td><td>Le citoyen apporte une réponse écrite.</td><td>Déposé</td></tr>
+<tr><td>En cours</td><td>L’agent explique sa décision finale.</td><td>Validé ou refusé</td></tr></table>
+<h3>Règles de gestion</h3>
+<p><strong>RG01.</strong> Le premier champ contient de 2 à 120 caractères et la description de 5 à 800. Le système refuse les services inconnus et conserve le formulaire à l’écran en cas d’erreur.</p>
+<p><strong>RG02.</strong> Toute réponse ou décision motivée contient de 3 à 800 caractères. Un dossier clôturé ne peut plus changer de statut.</p>
+<p><strong>RG03.</strong> Le guichet propose trois horaires par jour ouvré sur les sept prochains jours, à 9 h, 11 h et 14 h selon l’horloge du serveur. Un seul dossier occupe un créneau. Un refus le libère. Le brouillon ne le réserve pas.</p>
+<p><strong>RG04.</strong> La recherche porte sur la référence, le nom, le service ou le lieu. Les filtres par statut montrent le nombre de dossiers accessibles. L’action « Actualiser » recharge les dernières décisions.</p>
+<aside><strong>Exemple de recette.</strong> L’agent demande le numéro du lampadaire. La citoyenne répond « 17 ». Après une nouvelle prise en charge, l’agent confirme la réparation. L’historique doit afficher six étapes sur un seul dossier.</aside>
+<footer>Version 0.1 • Règles de gestion <span>03 / 06</span></footer></section>
+<section><header>WATANI <span>03   /   CONCEPTION TECHNIQUE</span></header>
+<h2>Architecture et données</h2>
+<p class="lead">Une application React Native en JavaScript échange des données JSON avec une API REST locale sous Node.js et Express.</p>
+<h3>Interface mobile</h3>
+<p>React Navigation relie sept écrans fonctionnels. L’accueil conduit au catalogue, puis au formulaire. La connexion protège le dépôt. L’écran de suivi ouvre le détail et son historique. Le compte donne accès aux validations et à la déconnexion.</p>
+<p>Les composants fonctionnels utilisent les hooks React et un contexte partagé pour la session, les erreurs et les dossiers. Le catalogue passe de quatre à deux colonnes sur petit écran. Les statuts comportent un libellé lisible sans dépendre de la couleur.</p>
+<h3>Contrat de l’API</h3>
+<table><tr><th>Opération</th><th>Ressource</th><th>Résultat attendu</th></tr>
+<tr><td>POST</td><td>/api/login</td><td>Connexion ou inscription avec nom</td></tr>
+<tr><td>GET</td><td>/api/state</td><td>Profil, dossiers autorisés et horaires</td></tr>
+<tr><td>POST</td><td>/api/cases</td><td>Création et attribution d’une référence</td></tr>
+<tr><td>PATCH</td><td>/api/cases/{id}</td><td>Changement d’état et ajout au journal</td></tr>
+<tr><td>POST</td><td>/api/logout</td><td>Révocation de la session</td></tr></table>
+<h3>Conservation et confidentialité</h3>
+<p>SQLite conserve quatre tables. Un utilisateur possède plusieurs sessions et plusieurs dossiers. Chaque dossier regroupe ses événements. Le serveur contrôle les droits à chaque opération et enregistre les mots de passe sous forme de dérivés salés avec scrypt.</p>
+<p>La session expire après 24 heures. Le jeton est conservé dans SecureStore sur mobile et dans la session du navigateur sur le Web. AsyncStorage garde le texte des brouillons en clair. Les essais doivent exclusivement employer des données inventées.</p>
+<aside><strong>Environnement local.</strong> L’API écoute par défaut sur la boucle locale. Un déploiement distant nécessiterait notamment HTTPS, une politique de conservation, une limitation des tentatives et des droits par service.</aside>
+<footer>Version 0.1 • Choix techniques <span>04 / 06</span></footer></section>
+<section><header>WATANI <span>04   /   ORGANISATION</span></header>
+<h2>Répartition proposée pour sept</h2>
+<p>Les consignes prévoient quatre à cinq étudiants. L’équipe doit faire valider la dérogation avant de confirmer cette organisation et désigner un responsable de coordination.</p>
+<table class="lots"><tr><th>Lot</th><th>Travail à réaliser sur le prototype</th><th>Critère de fin</th></tr>
+<tr><td>1 · Identité</td><td>Profil modifiable, sessions et gestion des accès.</td><td>Un second compte ne voit aucun dossier privé du premier.</td></tr>
+<tr><td>2 · État civil</td><td>Pièces fictives, contrôle et récépissé PDF marqué « Démo ».</td><td>Le reçu reprend la référence et la date.</td></tr>
+<tr><td>3 · Ville</td><td>Plan de quartier, signalement géolocalisé et suivi technique.</td><td>Un repère change d’état après intervention.</td></tr>
+<tr><td>4 · Mobilité</td><td>Calendrier, annulation et stationnement par zone.</td><td>Deux réservations simultanées restent impossibles.</td></tr>
+<tr><td>5 · Éducation</td><td>Formulaires de bourse et de stage avec justificatifs simulés.</td><td>Le candidat complète une pièce manquante.</td></tr>
+<tr><td>6 · Citoyenneté</td><td>Propositions locales, consultations et votes.</td><td>Un seul vote par compte et consultation.</td></tr>
+<tr><td>7 · Pilotage</td><td>Affectation aux services, indicateurs et journal de traitement.</td><td>Les totaux correspondent aux dossiers autorisés.</td></tr></table>
+<h3>Organisation du travail</h3>
+<p>Chaque membre prend en charge les écrans, les opérations serveur, les tests et la documentation de son lot. Un binôme relit chaque modification. Le responsable suit les dépendances et organise une démonstration hebdomadaire.</p>
+<p>Sur GitHub, chaque tâche comporte un responsable et un critère de fin. Les étudiants publient régulièrement leurs propres commits et expliquent leur code. Chaque réunion donne lieu à un compte rendu daté avec participants, décisions, actions et échéances.</p>
+<aside><strong>Traçabilité.</strong> La fiche individuelle doit relier les tâches terminées aux commits, aux tests et aux relectures. Cette proposition ne constitue pas une preuve de participation.</aside>
+<footer>Version 0.1 • Plan de travail à valider <span>05 / 06</span></footer></section>
+<section><header>WATANI <span>05   /   RECETTE ET LIVRAISON</span></header>
+<h2>Quand le projet sera-t-il prêt ?</h2>
+<p class="lead">La démonstration doit permettre de traiter un même dossier depuis deux comptes distincts et de vérifier le résultat sur téléphone.</p>
+<h3>Plan de recette</h3>
+<table><tr><th>Essai</th><th>Résultat attendu</th></tr>
+<tr><td>T01 · Identité</td><td>Un mot de passe erroné échoue. Après déconnexion, le jeton précédent est inutilisable.</td></tr>
+<tr><td>T02 · Dossier</td><td>Le dépôt, le complément et la validation produisent les six événements prévus. Un tiers ne peut pas intervenir.</td></tr>
+<tr><td>T03 · Guichet</td><td>La deuxième demande sur le même créneau échoue. Le refus de la première libère l’horaire.</td></tr>
+<tr><td>T04 · Stockage</td><td>Après relance, le compte retrouve son brouillon dans le service choisi. L’envoi réussi l’efface.</td></tr>
+<tr><td>T05 · Réseau</td><td>Une coupure affiche un message en français. L’utilisateur peut réessayer après reconnexion.</td></tr>
+<tr><td>T06 · Mobilité</td><td>Sur Android, la saisie au clavier et le défilement permettent de terminer chaque formulaire sans bouton inaccessible.</td></tr></table>
+<h3>Calendrier indicatif à partir de la validation</h3>
+<p><strong>Semaine 1.</strong> Confirmer l’équipe, relire le socle, préparer le dépôt GitHub et choisir les lots. <strong>Semaines 2 et 3.</strong> Développer les modules et intégrer les premières contributions. <strong>Semaine 4.</strong> Tester sur téléphone et corriger les erreurs. <strong>Semaine 5.</strong> Finaliser les documents et répéter la soutenance.</p>
+<h3>Livrables et perspectives</h3>
+<p>Remettre le cahier des charges, le dépôt GitHub, les guides utilisateur et technique, le rapport de tests, la fiche de contributions et les comptes rendus. Prévoir une présentation de 10 à 15 minutes en français avec une démonstration à deux comptes.</p>
+<aside><strong>Après la première version.</strong> Étudier une interface arabe, la carte 3D, la santé, les finances, les alertes et l’assistant d’orientation. Ces extensions dépendent du temps disponible et restent hors de la recette initiale.</aside>
+<footer>Version 0.1 • Validation pédagogique <span>06 / 06</span></footer></section></html>
+
