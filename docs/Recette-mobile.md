@@ -47,3 +47,7 @@ La géolocalisation réelle, la météo, le déverrouillage système et les perf
 ## Carte 0.3.1 en vue mobile Web
 
 Le test en ligne `python tools/carte.py` vérifie le chargement du plan national, le choix d’une région par toucher, la recherche de Marrakech et la pose d’un repère sur le plan de rues. Le parcours hors ligne reste disponible via Relief et Limites. Le fond de plan provient d’OpenFreeMap. La couche Satellite reste une mosaïque nationale de faible résolution.
+
+## Plan 0.3.2 en vue mobile Web
+
+Vérification visuelle du sens de lecture et des lettres liées sur le plan national, à [Marrakech](web/marrakech-rtl.png) et dans les noms de rues à [Rabat](web/rabat-rtl.png). Contrôle de la couche Nuit à l’échelle nationale. Le test tools/carte.py contrôle aussi le chargement du module de rendu bidirectionnel dans la carte embarquée.

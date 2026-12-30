@@ -10,6 +10,9 @@ with sync_playwright() as p:
     def wait_map():
         frame.locator("canvas").wait_for()
         frame.locator("#msg").wait_for(state="hidden",timeout=40000)
+        assert frame.locator("canvas").evaluate(
+            "() => maplibregl.getRTLTextPluginStatus()"
+        ) == "loaded", "Le rendu des noms arabes est indisponible"
     wait_map()
     frame.locator("canvas").tap(position={"x":208,"y":128})
     page.get_by_text("Région",exact=False).filter(has_not_text="12 régions").first.wait_for(timeout=12000)

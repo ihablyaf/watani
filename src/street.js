@@ -1,3 +1,4 @@
+import rtl from "../data/rtl.json";
 import shapes from "../data/shapes.json";
 import anchors from "../data/anchors.json";
 import lib from "../data/maplibre.json";
@@ -51,7 +52,7 @@ export function streets(id, night, pin) {
       ? { center, zoom: pin ? 16 : 13 }
       : { bounds: frame(id), fitBoundsOptions: { padding: 24, maxZoom: 12 } };
   return `<!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
- <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://tiles.openfreemap.org; img-src data: blob: https://tiles.openfreemap.org; worker-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob:">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://tiles.openfreemap.org; img-src data: blob: https://tiles.openfreemap.org; worker-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:">
  <style>${lib.css}
  body,#map{position:absolute;inset:0;margin:0;font:12px sans-serif;color:#053b34}#msg,#tilt{position:absolute;left:10px;background:#fff;border-radius:10px;border:none;padding:10px}#msg{bottom:22px;max-width:70%}#tilt{top:10px;font-weight:bold}#map .maplibregl-ctrl-attrib{font-size:9px}</style>
  <div id="map"></div><div id="msg">Chargement de la carte…</div><button id="tilt">Vue 3D</button>
@@ -61,6 +62,9 @@ export function streets(id, night, pin) {
  const retry=()=>{box.style.display='block';box.textContent='Fond en ligne indisponible. Utilisez la couche Limites.'};
  const timeout=setTimeout(retry,15000);
  try{
+ // Register ICU shaping and bidirectional layout before MapLibre starts its workers.
+ const rtlURL=URL.createObjectURL(new Blob([${JSON.stringify(rtl.js)}],{type:'text/javascript'}));
+ maplibregl.setRTLTextPlugin(rtlURL,false).catch(e=>console.error('RTL',e));
  const m=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/${night ? "dark" : "liberty"}',...${JSON.stringify(camera)},pitch:0,minZoom:3,maxZoom:19,renderWorldCopies:false,attributionControl:false});
  m.addControl(new maplibregl.NavigationControl({visualizePitch:true}));
  m.addControl(new maplibregl.AttributionControl({compact:true}));

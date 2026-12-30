@@ -18,3 +18,7 @@ node tools/shapes.cjs
 python tools/terrain.py
 python tools/context.py
 ```
+
+## Étiquettes arabes du plan
+
+Les vues Plan et Nuit chargent localement @mapbox/mapbox-gl-rtl-text 0.3.0. Le module ICU gère les formes contextuelles et le sens de lecture dans les libellés mixtes. Les noms sources restent dans leur ordre Unicode logique. Le fichier rtl.json contient le champ js issu de dist/mapbox-gl-rtl-text.js de cette version. Voir [les licences Mapbox et ICU](RTL-LICENSE.md).
