@@ -1,3 +1,4 @@
+import { Atlas } from "./src/atlas";
 import { Home, Catalogue } from "./src/catalogue";
 import { Cases, Detail, Form } from "./src/dossiers";
 import { Login, Account } from "./src/account";
@@ -20,6 +21,7 @@ import { Context, useApp } from "./src/session";
 const pages = {
   Accueil: Home,
   Services: Catalogue,
+  Carte: Atlas,
   Suivi: Cases,
   Compte: Account,
   Demande: Form,
@@ -64,7 +66,7 @@ export default function App() {
       if (token.current) await refresh();
     });
   }, []);
-  const agent = state.user?.role === "agent";
+  const agent = !!state.user && state.user.role !== "citoyen";
   return (
     <SafeAreaProvider>
       <Context.Provider
@@ -95,7 +97,7 @@ export default function App() {
 function Screen({ navigation: nav, route }) {
   const { user, error, fail, busy, agent, run, refresh, token } = useApp();
   const width = useWindowDimensions().width,
-    small = width < 740;
+    small = width < 900;
   useEffect(
     () =>
       nav.addListener("focus", () => {
@@ -109,11 +111,11 @@ function Screen({ navigation: nav, route }) {
   );
   const active = route.name,
     Body = pages[active],
-    narrow = !["Accueil", "Services", "Suivi"].includes(active);
+    narrow = !["Accueil", "Carte", "Services", "Suivi"].includes(active);
   const go = (name, params = {}) => {
     fail("");
     if (
-      ["Services", "Suivi", "Compte"].includes(name) &&
+      ["Services", "Carte", "Suivi", "Compte"].includes(name) &&
       nav.getState().routes.some((r) => r.name === name)
     )
       nav.popTo(name, params);
@@ -124,13 +126,14 @@ function Screen({ navigation: nav, route }) {
     nav.popToTop();
   };
   function open(name, params = {}) {
-    if (!user && !["Services", "Accueil", "Connexion"].includes(name))
+    if (!user && !["Services", "Carte", "Accueil", "Connexion"].includes(name))
       go("Connexion", { next: name, params });
     else go(name, params);
   }
   const links = [
     ["Accueil", "home"],
     ...(agent ? [] : [["Services", "grid"]]),
+    ["Carte", "map"],
     ["Suivi", "folder"],
     ["Compte", "user"],
   ];
@@ -142,7 +145,7 @@ function Screen({ navigation: nav, route }) {
         ...row,
         flexDirection: small ? "column" : "row",
         gap: small ? 3 : 7,
-        padding: small ? 8 : 12,
+        padding: small ? 4 : 10,
         flex: small ? 1 : undefined,
         borderRadius: 12,
         backgroundColor: active === name ? "#e6f4ee" : "transparent",
@@ -150,7 +153,13 @@ function Screen({ navigation: nav, route }) {
     >
       <I n={icon} s={small ? 20 : 17} c={active === name ? green : grey} />
       <T b size={small ? 11 : 14} color={active === name ? green : grey}>
-        {name === "Suivi" ? (agent ? "Demandes" : "Mes dossiers") : name}
+        {name === "Suivi"
+          ? small
+            ? "Suivi"
+            : agent
+              ? "Demandes"
+              : "Mes dossiers"
+          : name}
       </T>
     </Tap>
   ));
@@ -174,7 +183,7 @@ function Screen({ navigation: nav, route }) {
             ...wrap,
             ...row,
             justifyContent: "space-between",
-            height: small ? 67 : 82,
+            height: small ? 60 : 78,
           }}
         >
           <Tap on={home} style={row}>
@@ -207,6 +216,20 @@ function Screen({ navigation: nav, route }) {
           )}
         </View>
       </View>
+      {user?.local && (
+        <Tap
+          style={{
+            backgroundColor: "#fff2d6",
+            alignItems: "center",
+            padding: 5,
+          }}
+          on={() => open("Compte")}
+        >
+          <T b size={12}>
+            Simulation locale · {user.role} · Changer
+          </T>
+        </Tap>
+      )}
       {busy && <ActivityIndicator color={green} />}
       {!!error && (
         <Tap
@@ -216,46 +239,61 @@ function Screen({ navigation: nav, route }) {
           <T color="#982f21">{error} ×</T>
         </Tap>
       )}
-      <ScrollView
-        key={active}
-        contentContainerStyle={{
-          ...wrap,
-          maxWidth: narrow ? 695 : 1140,
-          paddingTop: small ? 18 : 32,
-          paddingBottom: 42,
-          gap: 20,
-        }}
-        keyboardShouldPersistTaps="handled"
-      >
-        {narrow && (
-          <Tap
-            style={row}
-            on={() => {
-              fail("");
-              nav.canGoBack() ? nav.goBack() : home();
-            }}
-          >
-            <I n="arrow-left" />
-            <T b color={green}>
-              Retour
-            </T>
-          </Tap>
-        )}
-        {!user && narrow && active !== "Connexion" ? (
-          <Btn title="Se connecter" on={() => go("Connexion")} />
-        ) : (
-          <Body
+      {active === "Carte" ? (
+        <View
+          style={{
+            ...wrap,
+            flex: 1,
+            paddingHorizontal: small ? 10 : 32,
+            paddingVertical: 10,
+          }}
+        >
+          <Atlas
             {...{ small, go, home, open, nav, params: route.params || {} }}
           />
-        )}
-        <T
-          size={12}
-          color={grey}
-          style={{ textAlign: "center", marginTop: 10 }}
+        </View>
+      ) : (
+        <ScrollView
+          key={active}
+          contentContainerStyle={{
+            ...wrap,
+            maxWidth: narrow ? 695 : 1140,
+            paddingTop: small ? 18 : 32,
+            paddingBottom: 42,
+            gap: 20,
+          }}
+          keyboardShouldPersistTaps="handled"
         >
-          WATANI · Projet étudiant indépendant · Données fictives
-        </T>
-      </ScrollView>
+          {narrow && (
+            <Tap
+              style={row}
+              on={() => {
+                fail("");
+                nav.canGoBack() ? nav.goBack() : home();
+              }}
+            >
+              <I n="arrow-left" />
+              <T b color={green}>
+                Retour
+              </T>
+            </Tap>
+          )}
+          {!user && narrow && active !== "Connexion" ? (
+            <Btn title="Se connecter" on={() => go("Connexion")} />
+          ) : (
+            <Body
+              {...{ small, go, home, open, nav, params: route.params || {} }}
+            />
+          )}
+          <T
+            size={12}
+            color={grey}
+            style={{ textAlign: "center", marginTop: 10 }}
+          >
+            WATANI · Projet étudiant indépendant · Données fictives
+          </T>
+        </ScrollView>
+      )}
       {small && (
         <View style={{ ...row, gap: 1, padding: 5, backgroundColor: "white" }}>
           {menu}

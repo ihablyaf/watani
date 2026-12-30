@@ -1,3 +1,4 @@
+import { simulate } from "./local";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import Constants from "expo-constants";
@@ -9,7 +10,7 @@ const base =
     : "http://" +
       (web
         ? location.hostname
-        : Constants.expoConfig?.hostUri?.split(":")[0] || "10.0.2.2") +
+        : Constants.expoConfig?.hostUri?.split(":")[0] || "127.0.0.1") +
       ":4200");
 export const read = () =>
   web ? sessionStorage.getItem("session") : SecureStore.getItemAsync("session");
@@ -18,6 +19,7 @@ export const save = (t) =>
     ? sessionStorage.setItem("session", t)
     : SecureStore.setItemAsync("session", t);
 export async function api(path, token, body, method = body ? "POST" : "GET") {
+  if (token?.startsWith("local:")) return simulate(path, token, body);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 9000);
   try {

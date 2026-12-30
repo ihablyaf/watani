@@ -16,6 +16,7 @@ import {
   card,
 } from "./ui";
 import services from "../services.json";
+import places from "../data/places.json";
 import { Cases } from "./dossiers";
 export function Home(props) {
   const { small, open } = props,
@@ -53,7 +54,7 @@ export function Home(props) {
           }}
         >
           <T size={12} b color={gold} style={{ letterSpacing: 2 }}>
-            {agent ? "ESPACE AGENT" : "PORTAIL CITOYEN"} / DÉMO
+            {agent ? user.role.toUpperCase() : "PORTAIL CITOYEN"} / DÉMO
           </T>
           <T
             size={mobile ? 29 : small ? 32 : 41}
@@ -62,7 +63,10 @@ export function Home(props) {
             style={{ lineHeight: mobile ? 34 : 46, letterSpacing: -1 }}
           >
             {user
-              ? "Bonjour, " + user.name.split(" ")[0]
+              ? "Bonjour, " +
+                (user.region
+                  ? places[user.region].name
+                  : user.name.split(" ")[0])
               : "Vos démarches,\nen toute simplicité."}
           </T>
           <T size={mobile ? 14 : 16} color="#d6ebe4">
@@ -87,6 +91,23 @@ export function Home(props) {
           </View>
         </View>
       </View>
+      <Tap
+        on={() => open("Carte")}
+        style={{ ...card, ...row, backgroundColor: "#e3f3ed", padding: 15 }}
+      >
+        <View style={{ backgroundColor: green, padding: 11, borderRadius: 12 }}>
+          <I n="map" c="white" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <T b size={17}>
+            Explorer le Maroc
+          </T>
+          <T color={grey} size={13}>
+            12 régions · 1 503 communes · 3D
+          </T>
+        </View>
+        <I n="arrow-right" />
+      </Tap>
       {agent ? (
         <Cases {...props} compact />
       ) : (
@@ -134,7 +155,7 @@ export function Catalogue({ compact, open, small }) {
         {found.map((i) => (
           <Tap
             key={i}
-            on={() => open("Demande", { kind: i })}
+            on={() => (i === 2 ? open("Carte") : open("Demande", { kind: i }))}
             style={{
               ...card,
               width: cols === 2 ? "48.5%" : "23.8%",

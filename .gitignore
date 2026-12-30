@@ -7,3 +7,6 @@ dist/
 tmp/
 android/
 ios/
+
+builds/
+__pycache__/

@@ -15,16 +15,27 @@ import {
   row,
   card,
 } from "./ui";
+import { locationText } from "./atlas";
+import { nextSteps, labels, statusList } from "../workflow";
 import services from "../services.json";
 import { api } from "./client";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-export function Form({ params: { kind }, nav, home }) {
+export function Form({
+  params: { kind, area = null, village = null },
+  nav,
+  home,
+}) {
   const { user, slots, run, refresh, token, busy, agent } = useApp();
   const [place, p] = useState(""),
     [details, d] = useState(""),
     [slot, s] = useState(""),
     [msg, m] = useState("");
-  const key = "draft-" + user.id + "-" + kind,
+  const key =
+      "draft-" +
+      user.id +
+      "-" +
+      kind +
+      (area ? "-" + area + "-" + (village || "") : ""),
     service = services[kind];
   useEffect(() => {
     AsyncStorage.getItem(key)
@@ -44,6 +55,8 @@ export function Form({ params: { kind }, nav, home }) {
         kind,
         place,
         details,
+        area,
+        village,
         slot,
       });
       await AsyncStorage.removeItem(key).catch(() => {});
@@ -56,6 +69,21 @@ export function Form({ params: { kind }, nav, home }) {
       <SymbolBox kind={kind} />
       <Heading title={service[2]} />
       <T color={grey}>{service[5]} Données fictives uniquement.</T>
+      {area && (
+        <View
+          style={{
+            ...row,
+            padding: 12,
+            backgroundColor: "#e8f5ee",
+            borderRadius: 12,
+          }}
+        >
+          <I n="map-pin" />
+          <T style={{ flex: 1 }} b color={green}>
+            {locationText(area, village)}
+          </T>
+        </View>
+      )}
       <Field title={service[3]} value={place} on={p} />
       {kind === 6 && (
         <>
@@ -126,10 +154,18 @@ export function Cases({ compact, open, params, small }) {
   useEffect(() => {
     filter(params.filter || "Tous");
   }, [params.filter]);
-  const found = cases.filter(
+  const scope = params.area || "";
+  const visible = cases.filter((c) => !scope || c.area?.startsWith(scope));
+  const found = visible.filter(
     (c) =>
       (status === "Tous" || status === c.status) &&
-      [refNo(c.id), c.name, services[c.kind][2], c.place]
+      [
+        refNo(c.id),
+        c.name,
+        services[c.kind][2],
+        c.place,
+        locationText(c.area, c.village),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(q.toLowerCase()),
@@ -144,6 +180,13 @@ export function Cases({ compact, open, params, small }) {
       />
       {!compact && (
         <>
+          {!!scope && (
+            <Btn
+              light
+              title={"Retirer le filtre · " + locationText(scope)}
+              on={() => open("Suivi", { area: "" })}
+            />
+          )}
           <Field
             title="Rechercher"
             placeholder="Référence, nom ou service"
@@ -151,21 +194,14 @@ export function Cases({ compact, open, params, small }) {
             on={query}
           />
           <View style={{ ...row, flexWrap: "wrap" }}>
-            {[
-              "Tous",
-              "Déposé",
-              "En cours",
-              "À compléter",
-              "Validé",
-              "Refusé",
-            ].map((x) => (
+            {["Tous", ...statusList].map((x) => (
               <Btn
                 key={x}
                 light={x !== status}
                 title={
                   x +
                   " (" +
-                  cases.filter((c) => x === "Tous" || c.status === x).length +
+                  visible.filter((c) => x === "Tous" || c.status === x).length +
                   ")"
                 }
                 on={() => filter(x)}
@@ -187,6 +223,11 @@ export function Cases({ compact, open, params, small }) {
             <T color={grey} size={13}>
               {refNo(c.id)} · {agent ? c.name : services[c.kind][4]}
             </T>
+            {!!c.area && (
+              <T size={13} color={green}>
+                {locationText(c.area, c.village)}
+              </T>
+            )}
             {small && <Badge value={c.status} />}
           </View>
           {!small && <Badge value={c.status} />}
@@ -197,24 +238,11 @@ export function Cases({ compact, open, params, small }) {
   );
 }
 export function Detail({ params: { id }, open }) {
-  const { cases, run, refresh, agent, token, busy } = useApp(),
+  const { cases, run, refresh, agent, token, busy, user } = useApp(),
     [note, setNote] = useState("");
   const c = cases.find((x) => x.id === id);
   if (!c) return <T>Dossier inaccessible.</T>;
-  const actions = agent
-    ? { Déposé: ["En cours"], "En cours": ["À compléter", "Validé", "Refusé"] }[
-        c.status
-      ] || []
-    : c.status === "À compléter"
-      ? ["Déposé"]
-      : [];
-  const labels = {
-    Déposé: "Envoyer le complément",
-    "En cours": "Prendre en charge",
-    "À compléter": "Demander un complément",
-    Validé: "Valider",
-    Refusé: "Refuser",
-  };
+  const actions = nextSteps(user, c);
   const act = (status) =>
     run(async () => {
       await api("cases/" + id, token.current, { status, note }, "PATCH");
@@ -232,6 +260,11 @@ export function Detail({ params: { id }, open }) {
         <T color={grey}>
           {c.name} · {services[c.kind][4]}
         </T>
+        {!!c.area && (
+          <T b color={green}>
+            {locationText(c.area, c.village)}
+          </T>
+        )}
         <T b>{c.place}</T>
         {!!c.slot && <T>{c.slot}</T>}
         <T>{c.details}</T>
@@ -244,7 +277,9 @@ export function Detail({ params: { id }, open }) {
           <View key={i} style={row}>
             <I n="check-circle" />
             <View style={{ flex: 1 }}>
-              <T b>{h.status}</T>
+              <T b>
+                {h.status} {h.role ? " · " + h.role : ""}
+              </T>
               <T>{h.note}</T>
               <T size={12} color={grey}>
                 {new Date(h.at).toLocaleString("fr-FR")}
@@ -255,9 +290,15 @@ export function Detail({ params: { id }, open }) {
       </View>
       {!!actions.length && (
         <View style={card}>
-          {actions[0] !== "En cours" && (
+          {!["En cours", "Intervention"].includes(actions[0]) && (
             <Field
-              title={agent ? "Motif de la décision" : "Votre complément"}
+              title={
+                user.role === "technicien"
+                  ? "Compte rendu"
+                  : agent
+                    ? "Motif ou consigne"
+                    : "Votre complément"
+              }
               value={note}
               on={setNote}
               multi

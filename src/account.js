@@ -1,3 +1,4 @@
+import { Workshop } from "./workshop";
 import React, { useState, useEffect } from "react";
 import { View, Image, useWindowDimensions } from "react-native";
 import { useApp, refNo } from "./session";
@@ -39,28 +40,32 @@ export function Login({ params, nav }) {
     });
   if (user) return <Account nav={nav} />;
   return (
-    <View style={card}>
-      <Heading title={signup ? "Créer un compte citoyen" : "Connexion"} />
-      <T color={grey}>
-        Simulation universitaire. Utilisez uniquement des informations fictives.
-      </T>
-      {signup && <Field title="Nom complet" value={name} on={n} />}
-      <Field title="Adresse e-mail" mail value={email} on={e} />
-      <Field title="Mot de passe" secret value={password} on={p} />
-      <Btn
-        disabled={busy}
-        title={signup ? "Créer mon compte" : "Se connecter"}
-        on={submit}
-        icon="arrow-right"
-      />
-      <Btn
-        light
-        title={
-          signup ? "Déjà inscrit ? Se connecter" : "Créer un compte citoyen"
-        }
-        on={() => toggle(!signup)}
-      />
-    </View>
+    <>
+      <View style={card}>
+        <Heading title={signup ? "Créer un compte citoyen" : "Connexion"} />
+        <T color={grey}>
+          Simulation universitaire. Utilisez uniquement des informations
+          fictives.
+        </T>
+        {signup && <Field title="Nom complet" value={name} on={n} />}
+        <Field title="Adresse e-mail" mail value={email} on={e} />
+        <Field title="Mot de passe" secret value={password} on={p} />
+        <Btn
+          disabled={busy}
+          title={signup ? "Créer mon compte" : "Se connecter"}
+          on={submit}
+          icon="arrow-right"
+        />
+        <Btn
+          light
+          title={
+            signup ? "Déjà inscrit ? Se connecter" : "Créer un compte citoyen"
+          }
+          on={() => toggle(!signup)}
+        />
+      </View>
+      {!signup && <Workshop nav={nav} params={params} />}
+    </>
   );
 }
 export function Account({ nav }) {
@@ -95,6 +100,7 @@ export function Account({ nav }) {
         }
         on={() => nav.navigate("Suivi", { filter: "Validé" })}
       />
+      {user.local && <Workshop nav={nav} />}
       <Btn title="Se déconnecter" on={logout} icon="log-out" />
     </>
   );

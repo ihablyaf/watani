@@ -1,0 +1,70 @@
+// Simulation volontaire, isolée du serveur et de ses utilisateurs.
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  availableSlots,
+  canRead,
+  checkNew,
+  checkNote,
+  nextSteps,
+} from "../workflow";
+import places from "../data/places.json";
+import villages from "../data/villages.json";
+const key = "watani-workshop-v1";
+export async function simulate(path, token, body) {
+  const [_, role, region] = token.split(":");
+  const user = {
+    local: true,
+    role,
+    region,
+    id: "local-" + role,
+    name:
+      role === "citoyen"
+        ? "Salma Amrani"
+        : role === "agent"
+          ? "Yassine Idrissi"
+          : "Équipe " + places[region].name,
+    email: "Données enregistrées sur cet appareil",
+  };
+  const cases = JSON.parse((await AsyncStorage.getItem(key)) || "[]");
+  const slots = availableSlots(cases);
+  if (path === "state")
+    return { user, slots, cases: cases.filter((c) => canRead(user, c)) };
+  if (path === "logout") return {};
+  if (path === "cases") {
+    const error = checkNew(body, places, villages);
+    if (role !== "citoyen" || error) throw Error(error || "Accès refusé.");
+    if (body.kind === 6 && !slots.includes(body.slot))
+      throw Error("Choisissez un créneau disponible.");
+    const id = cases.length + 1;
+    cases.unshift({
+      ...body,
+      id,
+      uid: user.id,
+      name: user.name,
+      status: "Déposé",
+      history: [
+        { role, status: "Déposé", note: "Demande enregistrée", at: Date.now() },
+      ],
+    });
+    await AsyncStorage.setItem(key, JSON.stringify(cases));
+    return { id };
+  }
+  const c = cases.find((c) => c.id === Number(path.split("/")[1]));
+  if (!c || !nextSteps(user, c).includes(body.status))
+    throw Error("Action indisponible.");
+  if (!checkNote(body.status, body.note))
+    throw Error("Ajoutez une réponse de 3 à 800 caractères.");
+  c.status = body.status;
+  c.history.push({
+    role,
+    status: c.status,
+    note:
+      body.note.trim() ||
+      (body.status === "Intervention"
+        ? "Intervention démarrée"
+        : "Examen du dossier"),
+    at: Date.now(),
+  });
+  await AsyncStorage.setItem(key, JSON.stringify(cases));
+  return { id: c.id };
+}

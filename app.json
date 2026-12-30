@@ -2,15 +2,18 @@
   "expo": {
     "name": "Watani",
     "slug": "watani-campus",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "android": {
-      "package": "com.watani.campus"
+      "package": "com.watani.campus",
+      "versionCode": 2
     },
     "web": {
       "bundler": "metro"
     },
     "plugins": [
-      "expo-secure-store"
-    ]
+      "expo-secure-store",
+      "./tools/withAndroid.js"
+    ],
+    "icon": "./icon.png"
   }
 }

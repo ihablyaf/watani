@@ -1,7 +1,15 @@
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import services from "../services.json" with { type: "json" };
+import places from "../data/places.json" with { type: "json" };
+import villages from "../data/villages.json" with { type: "json" };
+import {
+  nextSteps,
+  canRead,
+  availableSlots,
+  checkNew,
+  checkNote,
+} from "../workflow.js";
 import { fileURLToPath } from "node:url";
 
 const random = () => randomBytes(24).toString("hex");
@@ -18,6 +26,19 @@ export function createApi(file = "watani.sqlite") {
     CREATE UNIQUE INDEX IF NOT EXISTS booking ON cases(slot) WHERE slot IS NOT NULL AND status!='Refusé';
     CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,cid INTEGER REFERENCES cases(id),actor INTEGER,status TEXT,note TEXT,at INTEGER);
   `);
+  for (const [table, column] of [
+    ["cases", "area"],
+    ["cases", "village"],
+    ["users", "region"],
+  ]) {
+    if (
+      !db
+        .prepare("PRAGMA table_info(" + table + ")")
+        .all()
+        .some((x) => x.name === column)
+    )
+      db.exec("ALTER TABLE " + table + " ADD COLUMN " + column + " TEXT");
+  }
   function add(name, email, password, role) {
     const salt = random();
     db.prepare(
@@ -27,6 +48,14 @@ export function createApi(file = "watani.sqlite") {
   if (!db.prepare("SELECT id FROM users").get()) {
     add("Salma Amrani", "salma@watani.test", "Watani26!", "citoyen");
     add("Yassine Idrissi", "agent@watani.test", "Watani26!", "agent");
+  }
+  for (let i = 1; i <= 12; i++) {
+    const region = String(i).padStart(2, "0");
+    const email = "terrain" + region + "@watani.test";
+    if (!db.prepare("SELECT id FROM users WHERE email=?").get(email)) {
+      add("Équipe " + places[region].name, email, "Watani26!", "technicien");
+      db.prepare("UPDATE users SET region=? WHERE email=?").run(region, email);
+    }
   }
   function record(cid, actor, status, note) {
     db.prepare(
@@ -84,7 +113,7 @@ export function createApi(file = "watani.sqlite") {
     req.token = req.get("Authorization")?.split(" ")[1] || "";
     req.user = db
       .prepare(
-        "SELECT id,name,email,role FROM users JOIN sessions ON uid=id WHERE token=? AND expiry>?",
+        "SELECT id,name,email,role,region FROM users JOIN sessions ON uid=id WHERE token=? AND expiry>?",
       )
       .get(req.token, Date.now());
     if (!req.user) return reject(res, "Reconnectez-vous pour continuer.", 401);
@@ -95,35 +124,20 @@ export function createApi(file = "watani.sqlite") {
     res.json({});
   });
   function slots() {
-    const occupied = new Set(
-      db
-        .prepare(
-          "SELECT slot FROM cases WHERE slot IS NOT NULL AND status!='Refusé'",
-        )
-        .all()
-        .map((x) => x.slot),
+    return availableSlots(
+      db.prepare("SELECT status,slot FROM cases WHERE slot IS NOT NULL").all(),
     );
-    const result = [];
-    for (let i = 1; i <= 7; i++) {
-      const date = new Date();
-      date.setDate(date.getDate() + i);
-      if ([0, 6].includes(date.getDay())) continue;
-      for (const hour of ["09", "11", "14"]) {
-        const slot = date.toLocaleDateString("fr-FR") + " · " + hour + "h00";
-        if (!occupied.has(slot)) result.push(slot);
-      }
-    }
-    return result;
   }
   app.get("/api/state", (req, res) => {
     const user = req.user;
     const cases = db
       .prepare(
-        "SELECT c.*,u.name FROM cases c JOIN users u ON u.id=c.uid WHERE c.uid=? OR ?=1 ORDER BY c.id DESC",
+        "SELECT c.*,u.name FROM cases c JOIN users u ON u.id=c.uid WHERE c.uid=? OR ?=1 OR (c.kind=2 AND substr(c.area,1,2)=?) ORDER BY c.id DESC",
       )
-      .all(user.id, Number(user.role === "agent"));
+      .all(user.id, Number(user.role === "agent"), user.region)
+      .filter((c) => canRead(user, c));
     const history = db.prepare(
-      "SELECT status,note,at FROM events WHERE cid=? ORDER BY id",
+      "SELECT e.status,e.note,e.at,u.role FROM events e JOIN users u ON e.actor=u.id WHERE cid=? ORDER BY e.id",
     );
     for (const c of cases) c.history = history.all(c.id);
     res.json({ user, cases, slots: slots() });
@@ -131,19 +145,16 @@ export function createApi(file = "watani.sqlite") {
   app.post("/api/cases", (req, res) => {
     if (req.user.role !== "citoyen")
       return reject(res, "Réservé aux citoyens.", 403);
-    const { kind, place, details, slot } = req.body || {};
-    if (
-      !Number.isInteger(kind) ||
-      !services[kind] ||
-      clean(place).length < 2 ||
-      clean(place).length > 120 ||
-      clean(details).length < 5 ||
-      clean(details).length > 800
-    )
-      return reject(
-        res,
-        "Renseignez les deux champs, dont une description de 5 à 800 caractères.",
-      );
+    const {
+      kind,
+      place,
+      details,
+      slot,
+      area = null,
+      village = null,
+    } = req.body || {};
+    const error = checkNew(req.body || {}, places, villages);
+    if (error) return reject(res, error);
     if (kind === 6 && !slots().includes(slot))
       return reject(
         res,
@@ -155,7 +166,7 @@ export function createApi(file = "watani.sqlite") {
       id = Number(
         db
           .prepare(
-            "INSERT INTO cases(uid,kind,place,details,slot,status) VALUES(?,?,?,?,?,'Déposé')",
+            "INSERT INTO cases(uid,kind,place,details,slot,area,village,status) VALUES(?,?,?,?,?,?,?,'Déposé')",
           )
           .run(
             req.user.id,
@@ -163,6 +174,8 @@ export function createApi(file = "watani.sqlite") {
             clean(place),
             clean(details),
             kind === 6 ? slot : null,
+            area,
+            village,
           ).lastInsertRowid,
       );
       record(id, req.user.id, "Déposé", "Demande enregistrée");
@@ -171,26 +184,24 @@ export function createApi(file = "watani.sqlite") {
   });
   app.patch("/api/cases/:id", (req, res) => {
     const c = db.prepare("SELECT * FROM cases WHERE id=?").get(req.params.id);
-    const agent = req.user.role === "agent";
-    if (!c || (!agent && c.uid !== req.user.id))
+    if (!c || !canRead(req.user, c))
       return reject(res, "Dossier introuvable.", 404);
-    const { status, note } = req.body || {};
-    const rules = agent
-      ? {
-          Déposé: ["En cours"],
-          "En cours": ["Validé", "Refusé", "À compléter"],
-        }
-      : { "À compléter": ["Déposé"] };
-    if (!rules[c.status]?.includes(status))
+    const { status, note = "" } = req.body || {};
+    if (!nextSteps(req.user, c).includes(status))
       return reject(res, "Transition impossible. Actualisez le dossier.", 409);
-    if (
-      clean(note).length > 800 ||
-      (status !== "En cours" && clean(note).length < 3)
-    )
-      return reject(res, "Ajoutez une réponse de 3 à 800 caractères.");
+    if (!checkNote(status, note))
+      return reject(res, "Ajoutez une réponse de 3 à 800 caractéres.");
     transaction(() => {
       db.prepare("UPDATE cases SET status=? WHERE id=?").run(status, c.id);
-      record(c.id, req.user.id, status, clean(note) || "Examen du dossier");
+      record(
+        c.id,
+        req.user.id,
+        status,
+        clean(note) ||
+          (status === "Intervention"
+            ? "Intervention démarrée"
+            : "Examen du dossier"),
+      );
     });
     res.json({ id: c.id });
   });
