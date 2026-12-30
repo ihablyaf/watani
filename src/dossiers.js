@@ -21,12 +21,12 @@ import services from "../services.json";
 import { api } from "./client";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 export function Form({
-  params: { kind, area = null, village = null },
+  params: { kind, area = null, village = null, point = "" },
   nav,
   home,
 }) {
   const { user, slots, run, refresh, token, busy, agent } = useApp();
-  const [place, p] = useState(""),
+  const [place, p] = useState(point),
     [details, d] = useState(""),
     [slot, s] = useState(""),
     [msg, m] = useState("");
@@ -42,13 +42,13 @@ export function Form({
       .then((value) => {
         if (value) {
           const x = JSON.parse(value);
-          p(x.place);
+          p(point || x.place);
           d(x.details);
           m("Brouillon restauré");
         }
       })
       .catch(() => m("Lecture locale impossible"));
-  }, [key]);
+  }, [key, point]);
   const submit = () =>
     run(async () => {
       const { id } = await api("cases", token.current, {
@@ -83,6 +83,12 @@ export function Form({
             {locationText(area, village)}
           </T>
         </View>
+      )}
+      {point && (
+        <T color={grey} size={13}>
+          Vérifiez le repère avant l’envoi. Remplacez les coordonnées par une
+          rue si vous préférez.
+        </T>
       )}
       <Field title={service[3]} value={place} on={p} />
       {kind === 6 && (

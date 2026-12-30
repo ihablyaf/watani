@@ -25,7 +25,7 @@ export function Workshop({ nav, params = {} }) {
         Simulation hors ligne
       </T>
       <T size={14} color={grey}>
-        Testez les trois rôles sur ce téléphone. Les dossiers fictifs restent
+        Testez les quatre rôles sur ce téléphone. Les dossiers fictifs restent
         sur l’appareil, séparés du serveur.
       </T>
       {user?.role !== "citoyen" && (
@@ -51,6 +51,12 @@ export function Workshop({ nav, params = {} }) {
         icon="tool"
         on={() => expand(!show)}
       />
+      <Btn
+        light
+        title="Responsables régionaux"
+        icon="briefcase"
+        on={() => expand(show === "chief" ? false : "chief")}
+      />
       {show &&
         Object.keys(places)
           .filter((k) => k.length === 2)
@@ -59,8 +65,15 @@ export function Workshop({ nav, params = {} }) {
             <Btn
               light
               key={k}
-              title={k + " · " + places[k].name}
-              on={() => change("technicien", k)}
+              title={
+                (show === "chief" ? "Responsable " : "Équipe ") +
+                k +
+                " · " +
+                places[k].name
+              }
+              on={() =>
+                change(show === "chief" ? "responsable" : "technicien", k)
+              }
             />
           ))}
     </View>

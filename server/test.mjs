@@ -1,6 +1,8 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createApi } from "./api.mjs";
+import { communeAt } from "../src/geography.js";
+import anchors from "../data/anchors.json" with { type: "json" };
 import places from "../data/places.json" with { type: "json" };
 import villages from "../data/villages.json" with { type: "json" };
 import shapes from "../data/shapes.json" with { type: "json" };
@@ -75,7 +77,7 @@ test("Créneau unique et libération après refus", async () => {
 });
 test("Validation et révocation de la session", async () => {
   const a = await login("salma");
-  await call("cases", a, { ...item, kind: 12 }, 400);
+  await call("cases", a, { ...item, kind: 16 }, 400);
   await call("logout", a, {});
   await call("state", a, undefined, 401);
 });
@@ -131,4 +133,80 @@ test("Affectation régionale, reprise et contrôle", async () => {
   const c = (await call("state", citizen)).cases[0];
   assert.equal(c.history.length, 9);
   assert.equal(c.status, "Validé");
+});
+test("Positions des communes et recherche locale", () => {
+  assert.equal(communeAt(31.6295, -7.9811), "07.351.01.0");
+  assert.equal(communeAt(0, 0), null);
+  const wrong = [];
+  for (const [k, [x, y]] of Object.entries(anchors)) {
+    if (k.length > 6 && communeAt(37 - y / 1e5, x / 87000 - 18) !== k)
+      wrong.push(k);
+  }
+  assert.deepEqual(wrong, []);
+});
+test("Publications, plafonds et confidentialité du vote", async () => {
+  const manager = await login("region07"),
+    other = await login("region04"),
+    person = await login("salma");
+  const body = {
+    action: "publish",
+    type: "Projet",
+    title: "Éclairage public",
+    note: "Place de démonstration",
+    area: "07.351.01.0",
+    budget: 50000,
+  };
+  await call("board", other, body, 400);
+  await call("board", person, body, 400);
+  await call("board", manager, body);
+  const id = (await call("state", person)).board[0].id;
+  await call("board", person, { action: "support", id });
+  const first = (await call("state", person)).board[0];
+  assert.equal(first.voted, true);
+  assert.equal(first.count, 1);
+  assert.equal(first.voters, undefined);
+  const update = {
+    action: "update",
+    id,
+    spent: 20000,
+    progress: 50,
+    note: "Installation",
+  };
+  await call("board", manager, update);
+  await call("board", manager, { ...update, progress: 22 }, 400);
+  await call("board", manager, { ...update, spent: 50001 }, 400);
+  await call("board", other, update, 400);
+  await call("board", manager, { ...update, progress: 100 });
+  await call("board", person, { action: "support", id }, 400);
+});
+test("L’agence régionale ne voit que son territoire", async () => {
+  const a = await login("salma"),
+    m = await login("region07"),
+    other = await login("region04");
+  const { id } = await call(
+    "cases",
+    a,
+    {
+      kind: 8,
+      place: "Place du marché",
+      details: "Fuite fictive",
+      area: "07.351.01.0",
+    },
+    201,
+  );
+  await call("cases/" + id, other, { status: "En cours" }, 404);
+  assert.equal(
+    (await call("state", other)).cases.some((c) => c.id === id),
+    false,
+  );
+  await call("cases/" + id, m, { status: "En cours" });
+  await call("cases/" + id, m, {
+    status: "Affecté",
+    note: "Vérifier le raccord",
+  });
+  assert.ok(
+    (await call("state", await login("terrain07"))).cases.some(
+      (c) => c.id === id,
+    ),
+  );
 });

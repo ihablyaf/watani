@@ -2,17 +2,29 @@
   "expo": {
     "name": "Watani",
     "slug": "watani-campus",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "android": {
       "package": "com.watani.campus",
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "bundler": "metro"
     },
     "plugins": [
       "expo-secure-store",
-      "./tools/withAndroid.js"
+      "./tools/withAndroid.js",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Identifier votre commune à votre demande."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Déverrouiller le portefeuille de démonstration."
+        }
+      ]
     ],
     "icon": "./icon.png"
   }

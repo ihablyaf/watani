@@ -1,3 +1,5 @@
+import { Guide, Wallet } from "./src/guide";
+import { Board, Rural, Operations } from "./src/territory";
 import { Atlas } from "./src/atlas";
 import { Home, Catalogue } from "./src/catalogue";
 import { Cases, Detail, Form } from "./src/dossiers";
@@ -20,6 +22,11 @@ const Stack = createNativeStackNavigator();
 import { Context, useApp } from "./src/session";
 const pages = {
   Accueil: Home,
+  Guide,
+  Portefeuille: Wallet,
+  Projets: Board,
+  Rural,
+  Pilotage: Operations,
   Services: Catalogue,
   Carte: Atlas,
   Suivi: Cases,
@@ -115,10 +122,12 @@ function Screen({ navigation: nav, route }) {
   const go = (name, params = {}) => {
     fail("");
     if (
-      ["Services", "Carte", "Suivi", "Compte"].includes(name) &&
+      ["Services", "Suivi", "Compte"].includes(name) &&
       nav.getState().routes.some((r) => r.name === name)
     )
       nav.popTo(name, params);
+    else if (name === "Carte" && Object.keys(params).length)
+      nav.push(name, params);
     else nav.navigate(name, params);
   };
   const home = () => {
@@ -126,7 +135,18 @@ function Screen({ navigation: nav, route }) {
     nav.popToTop();
   };
   function open(name, params = {}) {
-    if (!user && !["Services", "Carte", "Accueil", "Connexion"].includes(name))
+    if (
+      !user &&
+      ![
+        "Services",
+        "Carte",
+        "Accueil",
+        "Connexion",
+        "Guide",
+        "Rural",
+        "Projets",
+      ].includes(name)
+    )
       go("Connexion", { next: name, params });
     else go(name, params);
   }
@@ -278,7 +298,9 @@ function Screen({ navigation: nav, route }) {
               </T>
             </Tap>
           )}
-          {!user && narrow && active !== "Connexion" ? (
+          {!user &&
+          narrow &&
+          !["Connexion", "Rural", "Guide", "Projets"].includes(active) ? (
             <Btn title="Se connecter" on={() => go("Connexion")} />
           ) : (
             <Body

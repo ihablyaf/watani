@@ -1,3 +1,11 @@
+import { streets } from "./street";
+import * as Location from "expo-location";
+import * as Haptics from "expo-haptics";
+import { communeAt } from "./geography";
+import { Chips, Weather } from "./territory";
+import { initialBoard } from "../civic";
+import access from "../data/access.json";
+const demo = initialBoard();
 import React, { useMemo, useState, useEffect } from "react";
 import {
   View,
@@ -43,13 +51,23 @@ export function locationText(area, village) {
     .join(" · ");
 }
 export function Atlas({ open, nav, params, small }) {
-  const { user, agent, cases } = useApp(),
+  const { user, agent, cases, board = demo, run, fail } = useApp(),
     { height } = useWindowDimensions();
   const [area, choose] = useState(params.area || ""),
     [village, selectVillage] = useState(null),
     [query, search] = useState(""),
     [max, limit] = useState(12),
     [saved, star] = useState("");
+  const [full, expand] = useState(false),
+    [mode, layer] = useState("Relief"),
+    [pin, mark] = useState(null);
+  useEffect(() => {
+    if (params.area)
+      pick(
+        params.area,
+        villages[params.area]?.find((v) => v[2] === params.village) || null,
+      );
+  }, [params.area, params.village]);
   const local = area.length > 6,
     entry = places[area],
     province = area.slice(0, 6),
@@ -68,7 +86,46 @@ export function Atlas({ open, nav, params, small }) {
     () => (local ? (shapes[area] ? [area] : [province]) : children),
     [area, children],
   );
-  const html = useMemo(() => mapDocument(mapIds), [mapIds]);
+  const values = useMemo(
+    () =>
+      Object.fromEntries(
+        mapIds.map((id) => [
+          id,
+          (mode === "Dossiers"
+            ? cases
+            : board.filter((x) => x.type === "Projet")
+          ).filter((x) => x.area?.startsWith(id)).length,
+        ]),
+      ),
+    [mode, board, cases, mapIds],
+  );
+  const html = useMemo(
+    () =>
+      local && shapes[area] && ["Rues", "Nuit"].includes(mode)
+        ? streets(area, mode === "Nuit", pin)
+        : mapDocument(mapIds, mode, values, pin),
+    [mapIds, mode, values, pin],
+  );
+  const gps = () =>
+    run(async () => {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (!perm.granted)
+        throw Error(
+          "Position non autorisée. La recherche manuelle reste disponible.",
+        );
+      const { coords } = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      const k = communeAt(coords.latitude, coords.longitude);
+      if (!k)
+        throw Error(
+          "Aucun contour communal trouvé ici. Choisissez un territoire manuellement.",
+        );
+      pick(k);
+      mark({ latitude: coords.latitude, longitude: coords.longitude });
+      layer("Limites");
+    });
+
   const q = normalize(query);
   const options = useMemo(() => {
     if (!q)
@@ -87,14 +144,25 @@ export function Atlas({ open, nav, params, small }) {
   }, [area, q, children]);
   const pick = (k, v = null) => {
     if (k && !places[k]) return;
+    if (["Rues", "Nuit"].includes(mode)) layer("Relief");
     choose(k);
+    mark(null);
+    expand(false);
+    Haptics.selectionAsync().catch(() => {});
     selectVillage(v);
     search("");
     limit(12);
     Keyboard.dismiss();
   };
   const submit = (kind) =>
-    open("Demande", { kind, area, village: village?.[2] || null });
+    open("Demande", {
+      kind,
+      area,
+      village: village?.[2] || null,
+      point: pin
+        ? pin.latitude.toFixed(5) + ", " + pin.longitude.toFixed(5)
+        : "",
+    });
   const target = area ? cases.filter((c) => c.area?.startsWith(area)) : cases;
   const info = (
     <View style={{ gap: 12 }}>
@@ -155,13 +223,29 @@ export function Atlas({ open, nav, params, small }) {
           Contour communal indisponible. Affichage de la province.
         </T>
       )}
+      {local && shapes[area] && (
+        <T size={13} color={grey}>
+          {pin
+            ? "Repère · " +
+              pin.latitude.toFixed(5) +
+              ", " +
+              pin.longitude.toFixed(5) +
+              " · modifiable dans la demande"
+            : mode === "Relief"
+              ? "Touchez la commune pour passer en 2D, puis placez un repère."
+              : "En 2D, touchez la commune pour poser un repère."}
+        </T>
+      )}
+      {pin && <Btn light title="Effacer le repère" on={() => mark(null)} />}
       {local && !agent && (
         <>
           <Btn
             title={
               params.kind != null
                 ? "Choisir cette commune"
-                : "Signaler un problème"
+                : params.request != null
+                  ? "Continuer la démarche"
+                  : "Signaler un problème"
             }
             icon="map-pin"
             on={() =>
@@ -171,7 +255,7 @@ export function Atlas({ open, nav, params, small }) {
                     area,
                     village: village?.[2] || null,
                   })
-                : submit(2)
+                : submit(params.request ?? 2)
             }
           />
           {params.kind == null && (
@@ -186,6 +270,40 @@ export function Atlas({ open, nav, params, small }) {
           )}
         </>
       )}
+      {village && (
+        <View style={card}>
+          <T b>Distances moyennes · HCP 2024</T>
+          {["Route goudronnée", "École primaire", "Centre de santé"].map(
+            (label, i) => (
+              <T key={label}>
+                {label} ·{" "}
+                {access[village[2]][i + 1] != null
+                  ? access[village[2]][i + 1] + " km"
+                  : "Non publiée"}
+              </T>
+            ),
+          )}
+        </View>
+      )}
+      {local && <Weather area={area} key={area} />}
+      <View style={row}>
+        <View style={{ flex: 1 }}>
+          <Btn light title="Projets" on={() => open("Projets", { area })} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Btn
+            light
+            title="Avis locaux"
+            on={() => open("Projets", { area, type: "Avis" })}
+          />
+        </View>
+      </View>
+      <Btn
+        light
+        title="Accès aux services ruraux"
+        on={() => open("Rural", { area })}
+        icon="bar-chart-2"
+      />
       {!!user && !!target.length && (
         <Btn
           light
@@ -260,7 +378,10 @@ export function Atlas({ open, nav, params, small }) {
                   v[1] +
                   " · " +
                   places[k.slice(0, 2)].name
-                : places[k].ar +
+                : (mode === "Projets" || mode === "Dossiers"
+                    ? values[k] + " " + mode.toLowerCase() + " · "
+                    : "") +
+                  places[k].ar +
                   "  ·  " +
                   (q && k.length > 2
                     ? places[parent(k)].name
@@ -275,8 +396,9 @@ export function Atlas({ open, nav, params, small }) {
       )}
       <T color={grey} size={11}>
         HCP · RGPH 2024 via Morocco Communes (CC BY 4.0). Limites indicatives ©
-        contributeurs OpenStreetMap (ODbL). Relief amplifié · Mapzen, USGS et
-        NOAA. Les noms des douars sont disponibles en arabe.
+        contributeurs OpenStreetMap (ODbL). Mosaïque NASA Blue Marble (non
+        actualisée en direct). Relief amplifié · Mapzen, USGS et NOAA. Les noms
+        des douars sont disponibles en arabe.
       </T>
     </View>
   );
@@ -305,6 +427,22 @@ export function Atlas({ open, nav, params, small }) {
           }}
           style={{ flex: 1, fontSize: 16, color: ink, paddingVertical: 11 }}
         />
+        {!query && (
+          <Tap
+            label="Trouver ma commune avec le GPS"
+            on={gps}
+            style={{ padding: 9 }}
+          >
+            <I n="crosshair" />
+          </Tap>
+        )}
+        <Tap
+          label="Agrandir ou réduire la carte"
+          on={() => expand(!full)}
+          style={{ padding: 8 }}
+        >
+          <I n={full ? "minimize" : "maximize"} />
+        </Tap>
         {!!query && (
           <Tap label="Effacer" on={() => search("")}>
             <I n="x" />
@@ -336,6 +474,38 @@ export function Atlas({ open, nav, params, small }) {
                 </Tap>
               ))}
           </ScrollView>
+          <Chips
+            items={[
+              "Relief",
+              ...(local && shapes[area] ? ["Rues", "Nuit"] : []),
+              "Satellite",
+              "Limites",
+              "Population",
+              "Projets",
+              ...(user ? ["Dossiers"] : []),
+            ]}
+            current={mode}
+            choose={layer}
+          />
+          {["Nuit", "Rues"].includes(mode) && (
+            <T size={11} color={grey}>
+              En ligne · OpenFreeMap © OpenMapTiles © OpenStreetMap · Seules les
+              zones consultées sont demandées.
+            </T>
+          )}
+          {["Population", "Projets", "Dossiers"].includes(mode) && (
+            <T color={grey} size={12}>
+              Vert foncé = valeur élevée · maximum{" "}
+              {count(
+                Math.max(
+                  ...mapIds.map((k) =>
+                    mode === "Population" ? places[k].pop : values[k],
+                  ),
+                ),
+              )}{" "}
+              {mode === "Population" ? "habitants" : mode.toLowerCase()}
+            </T>
+          )}
           <View
             style={{
               flex: 1,
@@ -346,31 +516,53 @@ export function Atlas({ open, nav, params, small }) {
           >
             <View
               style={{
-                flex: small ? undefined : 1.45,
-                height: small
-                  ? Math.max(130, Math.min(height * 0.415, height - 455))
-                  : undefined,
+                flex: full ? 1 : small ? undefined : 1.45,
+                height:
+                  small && !full
+                    ? Math.max(122, Math.min(height * 0.42, height - 460))
+                    : undefined,
                 borderRadius: 21,
                 overflow: "hidden",
                 backgroundColor: "#d1ece7",
               }}
             >
               <MapFrame
+                key={mode + area}
                 html={html}
                 onPick={(k) => {
+                  if (
+                    typeof k === "string" &&
+                    k.startsWith("pin:") &&
+                    local &&
+                    shapes[area]
+                  ) {
+                    const [latitude, longitude] = k
+                      .slice(4)
+                      .split(",")
+                      .map(Number);
+                    if (communeAt(latitude, longitude) === area) {
+                      mark({ latitude, longitude });
+                      if (!["Rues", "Nuit"].includes(mode)) layer("Limites");
+                      expand(false);
+                    } else
+                      fail("Ce repère est hors de la commune sélectionnée.");
+                    return;
+                  }
                   if (mapIds.includes(k) && !local) pick(k);
                 }}
               />
             </View>
-            <ScrollView
-              key={area + (village?.[2] || "")}
-              style={{ flex: 1, backgroundColor: "white", borderRadius: 18 }}
-              contentContainerStyle={{ padding: 16, gap: 18 }}
-              keyboardShouldPersistTaps="handled"
-            >
-              {info}
-              {list}
-            </ScrollView>
+            {!full && (
+              <ScrollView
+                key={area + (village?.[2] || "")}
+                style={{ flex: 1, backgroundColor: "white", borderRadius: 18 }}
+                contentContainerStyle={{ padding: 16, gap: 18 }}
+                keyboardShouldPersistTaps="handled"
+              >
+                {info}
+                {list}
+              </ScrollView>
+            )}
           </View>
         </>
       )}

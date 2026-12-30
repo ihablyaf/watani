@@ -1,10 +1,10 @@
-# WATANI 0.2 • Rapport de tests
+# WATANI 0.3 • Rapport de tests
 
 La vérification porte sur le prototype local et utilise uniquement des données fictives. Les tests REST créent une base SQLite en mémoire, indépendante des dossiers de démonstration.
 
 ## Tests automatisés de l’API et des données
 
-Commande depuis la racine du projet : `npm test`. Les six tests sont passés.
+Les neuf tests sont passés avec la commande `npm test` depuis la racine du projet.
 
 | Essai | Résultat observé |
 | --- | --- |
@@ -14,6 +14,9 @@ Commande depuis la racine du projet : `npm test`. Les six tests sont passés.
 | Validation | Un type de service inconnu a été rejeté. Après déconnexion, la session a cessé de fonctionner. |
 | Atlas | Le répertoire contient 12 régions, 75 provinces et préfectures, 1 503 communes et 33 189 douars. Le contrôle signale un unique contour communal absent, celui de Sidi Mohamed Benmansour. |
 | Affectation | Un dossier à Marrakech est transmis à l’équipe 07. L’équipe 12 ne voit pas ce dossier et ne peut pas y intervenir. Le technicien ne peut pas valider son propre travail. L’agent peut demander une reprise puis clôturer. |
+| Coordonnées | La recherche locale retrouve la commune de chacun des 1 502 points d’ancrage, reconnaît un point de Marrakech et rejette un point extérieur. Ce contrôle vérifie la cohérence interne des données et ne certifie pas les frontières. |
+| Projets | La publication hors région, le dépassement budgétaire, le recul de progression et la participation après clôture ont été refusés. La réponse de l’API masque les identifiants des soutiens. |
+| Responsable régional | Une fuite à Marrakech apparaît pour la région 07 et son équipe après affectation. La région 04 ne peut ni consulter ni modifier ce dossier. |
 
 ## Navigation tactile dans le navigateur
 
@@ -27,6 +30,16 @@ Essais réalisés sous Edge en vue mobile 390 × 840. Lancer l’application sur
 
 Comparer la lisibilité sur un téléphone physique d’entrée de gamme et sur iPhone. Tester les variations de taille de texte, le redémarrage du téléphone avec un brouillon, les coupures réseau au moment de l’envoi et la consommation de mémoire sur une longue session. Faire relire les attributions territoriales avant tout usage institutionnel.
 
-## APK sur émulateur Android
+## Application Web 0.3 en vue mobile
+
+Le test du parcours précédent a été rejoué. Les couches de rues et de nuit ont chargé à Marrakech, avec inclinaison de la vue et volumes visibles. Un point choisi en mode Limites est repris dans le champ de localisation. En simulation locale, un soutien à un projet, une recherche en arabe, une simulation de distance d’accès et la création d’une échéance de portefeuille ont été vérifiés.
+
+## APK 0.2 sur émulateur Android
 
 Installation et lancement vérifiés sur un émulateur Android API 37, x86_64, écran de 1 080 × 2 400 pixels. Depuis la carte en relief, trois appuis successifs ouvrent Marrakech-Safi, la préfecture puis la commune de Marrakech. Le passage au compte citoyen hors ligne a conservé ce territoire dans le formulaire. La saisie au clavier du repère Bab Doukkala et du problème « Lampadaire en panne » a créé le dossier WT–0001 avec le statut Déposé. Les captures de cette session se trouvent dans le dossier android voisin. La suite du traitement par trois rôles a été vérifiée en vue mobile Web.
+
+## APK 0.3 sur émulateur Android
+
+Installation, démarrage, accès citoyen en simulation locale, carte en relief des douze régions et recherche de Marrakech vérifiés sur Android API 37, x86_64. La sélection de la commune donne accès aux vues Rues et Nuit. Les deux ont chargé les bâtiments en 3D avec une connexion Internet. Le démarrage à froid de la carte a pris plusieurs secondes et le contraste des rues en vue de nuit reste à améliorer. Captures dans [android/v03](android/v03).
+
+La géolocalisation réelle, la météo, le déverrouillage système et les performances sur appareil physique restent à vérifier. Aucun test iOS effectué.

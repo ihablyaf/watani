@@ -17,6 +17,7 @@ import {
 } from "./ui";
 import services from "../services.json";
 import places from "../data/places.json";
+import { technical } from "../workflow";
 import { Cases } from "./dossiers";
 export function Home(props) {
   const { small, open } = props,
@@ -30,7 +31,7 @@ export function Home(props) {
           borderRadius: 24,
           overflow: "hidden",
           backgroundColor: "#064c43",
-          minHeight: mobile ? 393 : 304,
+          minHeight: mobile ? 277 : 260,
           justifyContent: mobile ? "flex-start" : "center",
         }}
       >
@@ -42,14 +43,14 @@ export function Home(props) {
             right: 0,
             bottom: 0,
             width: mobile ? "100%" : "59%",
-            height: mobile ? 158 : "100%",
+            height: mobile ? 122 : "100%",
           }}
         />
         <View
           style={{
-            gap: mobile ? 11 : 16,
-            padding: mobile ? 22 : 36,
-            paddingBottom: mobile ? 150 : 36,
+            gap: mobile ? 8 : 14,
+            padding: mobile ? 19 : 32,
+            paddingBottom: mobile ? 112 : 32,
             width: mobile ? "100%" : "58%",
           }}
         >
@@ -57,23 +58,23 @@ export function Home(props) {
             {agent ? user.role.toUpperCase() : "PORTAIL CITOYEN"} / DÉMO
           </T>
           <T
-            size={mobile ? 29 : small ? 32 : 41}
+            size={mobile ? 26 : small ? 32 : 41}
             color="white"
             b
-            style={{ lineHeight: mobile ? 34 : 46, letterSpacing: -1 }}
+            style={{ lineHeight: mobile ? 29 : 46, letterSpacing: -1 }}
           >
             {user
               ? "Bonjour, " +
                 (user.region
                   ? places[user.region].name
                   : user.name.split(" ")[0])
-              : "Vos démarches,\nen toute simplicité."}
+              : "Ma ville, mes services."}
           </T>
           <T size={mobile ? 14 : 16} color="#d6ebe4">
             {user
               ? live.length +
                 " dossier(s) en attente de traitement ou de réponse."
-              : "Accédez aux services publics et suivez vos demandes."}
+              : "Explorez le Maroc et suivez vos démarches."}
           </T>
           <View style={row}>
             <Btn
@@ -107,6 +108,56 @@ export function Home(props) {
           </T>
         </View>
         <I n="arrow-right" />
+      </Tap>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        {[
+          [
+            agent ? "Pilotage" : "Portefeuille",
+            agent ? "bar-chart-2" : "credit-card",
+            agent ? "Pilotage" : "Mes documents",
+            "#dcf1ea",
+          ],
+          ["Projets", "layers", "Projets publics", "#fff1d7"],
+          ["Rural", "compass", "Monde rural", "#e4ecff"],
+          ["Guide", "message-circle", "Guide WATANI", "#fbe8df"],
+        ].map(([screen, icon, label, bg]) => (
+          <Tap
+            key={screen}
+            on={() => open(screen)}
+            style={{
+              ...card,
+              flexBasis: small ? "46%" : "22%",
+              flexGrow: 1,
+              padding: 13,
+              gap: 9,
+            }}
+          >
+            <View style={{ ...row, justifyContent: "space-between" }}>
+              <View
+                style={{ backgroundColor: bg, padding: 9, borderRadius: 12 }}
+              >
+                <I n={icon} />
+              </View>
+              <I n="arrow-up-right" c={grey} s={15} />
+            </View>
+            <T b>{label}</T>
+          </Tap>
+        ))}
+      </View>
+      <Tap
+        on={() => open("Projets", { type: "Avis" })}
+        style={{
+          ...row,
+          padding: 14,
+          backgroundColor: "#fceedf",
+          borderRadius: 14,
+        }}
+      >
+        <I n="bell" c="#96501f" />
+        <T style={{ flex: 1 }} color="#784321" b>
+          Avis locaux et bénévolat
+        </T>
+        <I n="chevron-right" c="#96501f" />
       </Tap>
       {agent ? (
         <Cases {...props} compact />
@@ -152,10 +203,14 @@ export function Catalogue({ compact, open, small }) {
           rowGap: small ? 11 : 17,
         }}
       >
-        {found.map((i) => (
+        {found.slice(0, compact ? 4 : undefined).map((i) => (
           <Tap
             key={i}
-            on={() => (i === 2 ? open("Carte") : open("Demande", { kind: i }))}
+            on={() =>
+              technical.includes(i)
+                ? open("Carte", { request: i })
+                : open("Demande", { kind: i })
+            }
             style={{
               ...card,
               width: cols === 2 ? "48.5%" : "23.8%",

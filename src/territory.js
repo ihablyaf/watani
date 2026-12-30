@@ -1,0 +1,487 @@
+import React, { useState, useMemo } from "react";
+import { View, ScrollView, TextInput, Platform } from "react-native";
+import { useApp } from "./session";
+import {
+  T,
+  I,
+  Tap,
+  Btn,
+  Heading,
+  Field,
+  card,
+  row,
+  green,
+  grey,
+  gold,
+} from "./ui";
+import { api } from "./client";
+import places from "../data/places.json";
+import villages from "../data/villages.json";
+import access from "../data/access.json";
+import anchors from "../data/anchors.json";
+import { initialBoard } from "../civic";
+const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const demo = initialBoard();
+const sectors = ["Route goudronnée", "École primaire", "Centre de santé"];
+export function Chips({ items, current, choose }) {
+  return (
+    <ScrollView
+      style={{ flexGrow: 0, flexShrink: 0 }}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: 7, paddingVertical: 2 }}
+    >
+      {items.map((k) => (
+        <Tap
+          key={k}
+          style={{
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            borderRadius: 24,
+            backgroundColor: k === current ? green : "#e4eeea",
+          }}
+          on={() => choose(k)}
+        >
+          <T b size={13} color={k === current ? "white" : green}>
+            {k}
+          </T>
+        </Tap>
+      ))}
+    </ScrollView>
+  );
+}
+export function Weather({ area }) {
+  const [result, update] = useState("");
+  const load = async () => {
+    const [x, y] = anchors[area] || anchors[area.slice(0, 6)];
+    update("Consultation…");
+    const ctrl = new AbortController(),
+      timer = setTimeout(() => ctrl.abort(), 8500);
+    try {
+      const url =
+        "https://api.open-meteo.com/v1/forecast?latitude=" +
+        (37 - y / 1e5).toFixed(2) +
+        "&longitude=" +
+        (x / 87000 - 18).toFixed(2) +
+        "&current=temperature_2m,wind_speed_10m,precipitation&timezone=auto";
+      const r = await fetch(url, { signal: ctrl.signal });
+      const { current: c } = await r.json();
+      if (!c) throw Error();
+      update(
+        c.temperature_2m +
+          " °C  ·  Vent " +
+          c.wind_speed_10m +
+          " km/h  ·  " +
+          c.precipitation +
+          " mm\nOpen-Meteo · " +
+          c.time.replace("T", " "),
+      );
+    } catch {
+      update("Météo indisponible. Vérifiez votre connexion.");
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  return (
+    <View style={{ gap: 7 }}>
+      <Btn light title="Météo de la commune" icon="cloud" on={load} />
+      <T size={12} color={grey}>
+        {result ||
+          "Envoie un point de référence de la commune à Open-Meteo, sans votre position GPS."}
+      </T>
+    </View>
+  );
+}
+export function Rural({ params, open }) {
+  const area = params.area || "";
+  const [metric, setMetric] = useState(sectors[2]),
+    [radius, change] = useState("5"),
+    [saving, gain] = useState("2");
+  const col = sectors.indexOf(metric) + 1;
+  const rows = useMemo(
+    () =>
+      Object.entries(villages)
+        .filter(([k]) => k.startsWith(area))
+        .flatMap(([k, values]) =>
+          values.map(([name, f, id]) => ({
+            name,
+            f,
+            id,
+            k,
+            n: access[id][0],
+            distance: access[id][col],
+          })),
+        )
+        .filter((r) => Number.isFinite(r.distance))
+        .sort((a, b) => b.distance - a.distance),
+    [area, col],
+  );
+  const limit = Number(radius.replace(",", ".")),
+    improvement = Number(saving.replace(",", "."));
+  const ok =
+    !!radius.trim() &&
+    !!saving.trim() &&
+    Number.isFinite(limit + improvement) &&
+    limit >= 0 &&
+    improvement >= 0;
+  const far = rows.filter((r) => r.distance > limit),
+    reached = far.filter((r) => r.distance - improvement <= limit);
+  return (
+    <>
+      <Heading title="Accès aux services" />
+      <T color={grey}>
+        {places[area]?.name || "Maroc"} · {fmt(rows.length)} douars avec
+        distance renseignée
+      </T>
+      <Chips items={sectors} current={metric} choose={setMetric} />
+      <View style={card}>
+        <T b size={18}>
+          Simuler un rapprochement
+        </T>
+        <Field title="Distance cible (km)" value={radius} on={change} />
+        <Field
+          title="Réduction supposée partout (km)"
+          value={saving}
+          on={gain}
+        />
+        {ok ? (
+          <>
+            <T b size={24} color={green}>
+              {fmt(reached.length)} sur {fmt(far.length)} douars
+            </T>
+            <T>
+              passeraient sous le seuil ou l’atteindraient, soit{" "}
+              {fmt(reached.reduce((t, r) => t + r.n, 0))} habitants dans ces
+              douars.
+            </T>
+          </>
+        ) : (
+          <T>Indiquez deux distances positives.</T>
+        )}
+        <T color={grey} size={13}>
+          Hypothèse uniforme appliquée aux distances moyennes du RGPH 2024.
+          Cette estimation ne calcule ni itinéraire ni effet réel d’un chantier.
+        </T>
+      </View>
+      <Heading title="Les plus éloignés" />
+      {rows.length === 0 && <T>Aucune mesure publiée pour ce territoire.</T>}
+      {rows.slice(0, 12).map((r) => (
+        <Tap
+          key={r.id}
+          style={{ ...card, ...row, padding: 14 }}
+          on={() => open("Carte", { area: r.k, village: r.id })}
+        >
+          <View style={{ flex: 1 }}>
+            <T b>{r.name}</T>
+            <T color={grey} size={13}>
+              {places[r.k].name} · {r.f}
+            </T>
+          </View>
+          <T color={green} b>
+            {r.distance} km
+          </T>
+          <I n="chevron-right" />
+        </Tap>
+      ))}
+    </>
+  );
+}
+export function Board({ params, open }) {
+  const { board = demo, user, token, run, refresh, busy } = useApp();
+  const scope = params.area || "";
+  const [type, kind] = useState(params.type || "Projet"),
+    [active, select] = useState(null),
+    [title, name] = useState(""),
+    [budget, cost] = useState(""),
+    [note, write] = useState(""),
+    [spent, pay] = useState(""),
+    [progress, advance] = useState(""),
+    [msg, tell] = useState("");
+  const rows = board.filter((x) => x.type === type && x.area.startsWith(scope));
+  const canEdit = (k) =>
+    user?.role === "agent" ||
+    (user?.role === "responsable" && k.startsWith(user.region + "."));
+  const send = (action, id) =>
+    run(async () => {
+      await api("board", token.current, {
+        action,
+        id,
+        type,
+        title,
+        area: scope,
+        budget: Number(budget),
+        note,
+        spent: Number(spent),
+        progress: Number(progress),
+      });
+      await refresh();
+      write("");
+      name("");
+      cost("");
+      select(null);
+      tell(
+        action === "support"
+          ? "Participation mise à jour."
+          : "Publication enregistrée.",
+      );
+    });
+  const project = type === "Projet";
+  const total = rows.reduce((sum, x) => sum + x.budget, 0);
+  return (
+    <>
+      <Heading
+        title={places[scope]?.name || "Vie locale"}
+        action={user ? "Actualiser" : null}
+        on={user ? () => run(refresh) : null}
+      />
+      <Chips
+        items={["Projet", "Avis"]}
+        current={type}
+        choose={(x) => {
+          kind(x);
+          select(null);
+          tell("");
+          write("");
+        }}
+      />
+      <T color={grey}>
+        Simulation universitaire · montants et avis fictifs. Ce canal ne reçoit
+        aucune urgence.
+      </T>
+      {project && (
+        <View style={{ ...card, backgroundColor: "#074d43" }}>
+          <T b color={gold}>
+            {rows.length} PROJETS · BUDGET CUMULÉ
+          </T>
+          <T size={27} b color="white">
+            {fmt(total)} MAD
+          </T>
+          <T color="white">
+            {fmt(rows.reduce((s, r) => s + r.spent, 0))} MAD engagés
+          </T>
+        </View>
+      )}
+      {!!msg && (
+        <T b color={green}>
+          {msg}
+        </T>
+      )}
+      {scope.length > 6 && canEdit(scope) ? (
+        <Btn
+          title={project ? "Publier un projet" : "Diffuser un avis local"}
+          icon="plus"
+          on={() => {
+            select("new");
+            write("");
+          }}
+        />
+      ) : (
+        <Btn
+          title="Choisir une commune"
+          light
+          icon="map"
+          on={() => open("Carte")}
+        />
+      )}
+      {active === "new" && (
+        <View style={card}>
+          <Field title="Titre" value={title} on={name} />
+          {project && (
+            <Field title="Budget prévu (MAD)" value={budget} on={cost} />
+          )}
+          <Field multi title="Description" value={note} on={write} />
+          <Btn title="Publier" on={() => send("publish")} disabled={busy} />
+          <Btn light title="Annuler" on={() => select(null)} />
+        </View>
+      )}
+      {!rows.length && (
+        <T color={grey}>Aucune publication pour ce territoire.</T>
+      )}
+      {rows.map((x) => (
+        <View key={x.id} style={card}>
+          <Tap style={row} on={() => open("Carte", { area: x.area })}>
+            <I n="map-pin" s={16} />
+            <T color={green} b>
+              {places[x.area].name}
+            </T>
+          </Tap>
+          <T b size={19}>
+            {x.title}
+          </T>
+          {project && (
+            <>
+              <View
+                style={{
+                  backgroundColor: "#e3ede8",
+                  borderRadius: 8,
+                  height: 9,
+                }}
+              >
+                <View
+                  style={{
+                    height: 9,
+                    width: x.progress + "%",
+                    backgroundColor: green,
+                    borderRadius: 8,
+                  }}
+                />
+              </View>
+              <T>
+                {x.progress} % réalisés · {fmt(x.spent)} / {fmt(x.budget)} MAD
+              </T>
+            </>
+          )}
+          {x.events.slice(-3).map((e, i) => (
+            <View key={i}>
+              <T>{e.note}</T>
+              <T size={12} color={grey}>
+                {new Date(e.at).toLocaleDateString("fr-FR")} · {e.role}
+                {e.progress != null ? " · " + e.progress + " %" : ""}
+              </T>
+            </View>
+          ))}
+          <T color={grey}>
+            {x.closed ? "Clôturé · " : ""}
+            {x.count || 0} {project ? "soutien(s)" : "volontaire(s)"}
+          </T>
+          {!x.closed && user?.role === "citoyen" && (
+            <Btn
+              disabled={busy}
+              title={
+                x.voted
+                  ? "Retirer ma participation"
+                  : project
+                    ? "Soutenir ce projet"
+                    : "Me porter volontaire"
+              }
+              light={x.voted}
+              on={() => send("support", x.id)}
+            />
+          )}
+          {!user && (
+            <Btn
+              light
+              title="Se connecter pour participer"
+              on={() => open("Connexion")}
+            />
+          )}
+          {!x.closed &&
+            canEdit(x.area) &&
+            (active === x.id ? (
+              <>
+                <Field title="Message public" value={note} on={write} />
+                {project && (
+                  <>
+                    <Field
+                      title="Avancement (%)"
+                      value={progress}
+                      on={advance}
+                    />
+                    <Field
+                      title="Dépenses cumulées (MAD)"
+                      value={spent}
+                      on={pay}
+                    />
+                  </>
+                )}
+                <Btn
+                  title={project ? "Enregistrer" : "Clôturer l’avis"}
+                  on={() => send(project ? "update" : "close", x.id)}
+                />
+              </>
+            ) : (
+              <Btn
+                light
+                title={project ? "Mettre à jour" : "Clôturer"}
+                on={() => {
+                  select(x.id);
+                  write("");
+                  pay(String(x.spent));
+                  advance(String(x.progress));
+                }}
+              />
+            ))}
+        </View>
+      ))}
+    </>
+  );
+}
+export function Operations({ open }) {
+  const { cases, user, run, refresh } = useApp();
+  if (!user || user.role === "citoyen")
+    return <T>Accès réservé aux équipes.</T>;
+  const current = cases.filter((c) => !["Validé", "Refusé"].includes(c.status)),
+    late = current.filter(
+      (c) => Date.now() - c.history.at(-1).at > 48 * 3600000,
+    );
+  const areas = [
+    ...new Set(cases.map((c) => c.area?.slice(0, 2)).filter(Boolean)),
+  ];
+  return (
+    <>
+      <Heading title="Pilotage" action="Actualiser" on={() => run(refresh)} />
+      <T color={grey}>
+        {places[user.region]?.name || "Coordination nationale"} · Données de
+        votre périmètre
+      </T>
+      <View style={card}>
+        <T b size={25}>
+          {current.length} ouverts · {cases.length - current.length} clos
+        </T>
+        <T>Seuil de démonstration · 48 h sans mise à jour</T>
+        {late.length === 0 && (
+          <T color={green}>Aucun dossier en attente prolongée.</T>
+        )}
+        {late.map((c) => (
+          <Btn
+            key={c.id}
+            light
+            title={"Relire le dossier " + c.id}
+            on={() => open("Dossier", { id: c.id })}
+          />
+        ))}
+      </View>
+      <Heading title="Répartition par état" />
+      {[...new Set(cases.map((c) => c.status))].map((s) => {
+        const n = cases.filter((c) => c.status === s).length;
+        return (
+          <Tap
+            key={s}
+            style={{ gap: 6 }}
+            on={() => open("Suivi", { filter: s })}
+          >
+            <View style={{ ...row, justifyContent: "space-between" }}>
+              <T b>{s}</T>
+              <T>{n}</T>
+            </View>
+            <View
+              style={{ backgroundColor: "#deebe6", height: 8, borderRadius: 8 }}
+            >
+              <View
+                style={{
+                  width: (100 * n) / cases.length + "%",
+                  height: 8,
+                  borderRadius: 8,
+                  backgroundColor: green,
+                }}
+              />
+            </View>
+          </Tap>
+        );
+      })}
+      {areas.map((k) => (
+        <Btn
+          key={k}
+          light
+          title={
+            places[k].name +
+            " · " +
+            cases.filter((c) => c.area?.startsWith(k)).length
+          }
+          on={() => open("Suivi", { area: k })}
+        />
+      ))}
+      <Btn title="Voir les dossiers" on={() => open("Suivi")} />
+    </>
+  );
+}

@@ -62,5 +62,69 @@
     "Domaine et durée",
     "Emploi",
     "Présentez votre motivation pour un stage à la commune."
+  ],
+  [
+    "Eau",
+    "droplet",
+    "Fuite ou coupure",
+    "Quartier et repère",
+    "Eau",
+    "Décrivez la perturbation et sa durée."
+  ],
+  [
+    "Santé",
+    "heart",
+    "Caravane médicale",
+    "Localité desservie",
+    "Santé",
+    "Proposez une étape de la caravane. Ne saisissez aucune donnée médicale."
+  ],
+  [
+    "Agriculture",
+    "sun",
+    "Appui agricole",
+    "Exploitation fictive",
+    "Agriculture",
+    "Précisez le type de culture et le besoin en accompagnement."
+  ],
+  [
+    "Transport",
+    "navigation",
+    "Transport scolaire",
+    "Trajet souhaité",
+    "Éducation",
+    "Décrivez le trajet et les horaires, sans nommer d’élève."
+  ],
+  [
+    "Environnement",
+    "wind",
+    "Collecte de déchets",
+    "Emplacement et repère",
+    "Propreté",
+    "Décrivez le dépôt et son emplacement."
+  ],
+  [
+    "Solidarité",
+    "users",
+    "Mission bénévole",
+    "Domaine et disponibilités",
+    "Solidarité",
+    "Indiquez vos disponibilités pour une action locale."
+  ],
+  [
+    "Énergie",
+    "zap",
+    "Panne électrique",
+    "Lieu concerné",
+    "Énergie",
+    "Décrivez une panne fictive. Ce canal ne reçoit aucune urgence."
+  ],
+  [
+    "Habitat",
+    "layers",
+    "Demande d’urbanisme",
+    "Zone concernée",
+    "Urbanisme",
+    "Précisez la nature des travaux envisagés."
   ]
 ]

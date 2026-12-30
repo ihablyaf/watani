@@ -1,11 +1,14 @@
 // Règles communes au serveur, à l'interface et au simulateur embarqué.
+export const technical = [2, 8, 12, 14];
 export function canRead(user, c) {
   if (user.role === "citoyen") return c.uid === user.id;
+  if (user.role === "responsable")
+    return !!user.region && !!c.area?.startsWith(user.region + ".");
   if (user.role === "agent") return true;
   return (
     user.role === "technicien" &&
     !!user.region &&
-    c.kind === 2 &&
+    technical.includes(c.kind) &&
     c.area?.startsWith(user.region + ".") &&
     ["Affecté", "Intervention", "À contrôler"].includes(c.status)
   );
@@ -23,7 +26,7 @@ export function nextSteps(user, c) {
     {
       Déposé: ["En cours"],
       "En cours":
-        c.kind === 2 && c.area
+        technical.includes(c.kind) && c.area
           ? ["Affecté", "À compléter", "Refusé"]
           : ["Validé", "À compléter", "Refusé"],
       "À contrôler": ["Validé", "Affecté"],
@@ -51,7 +54,7 @@ export function checkNew(body, places, villages) {
   if (
     !Number.isInteger(kind) ||
     kind < 0 ||
-    kind >= 8 ||
+    kind >= 16 ||
     typeof place !== "string" ||
     place.trim().length < 2 ||
     place.trim().length > 120 ||
@@ -61,7 +64,7 @@ export function checkNew(body, places, villages) {
   )
     return "Renseignez les deux champs, dont une description de 5 à 800 caractères.";
   if (
-    (kind === 2 || area != null) &&
+    (technical.includes(kind) || area != null) &&
     (typeof area !== "string" ||
       area.length <= 6 ||
       !Object.prototype.hasOwnProperty.call(places, area))

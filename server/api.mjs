@@ -1,3 +1,4 @@
+import { initialBoard, changeBoard, visibleBoard } from "../civic.js";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
@@ -20,6 +21,7 @@ export function createApi(file = "watani.sqlite") {
   const app = express(),
     db = new DatabaseSync(file);
   db.exec(`
+    CREATE TABLE IF NOT EXISTS board(id INTEGER PRIMARY KEY,body TEXT);
     CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT UNIQUE,role TEXT,salt TEXT,hash BLOB);
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,uid INTEGER,expiry INTEGER);
     CREATE TABLE IF NOT EXISTS cases(id INTEGER PRIMARY KEY,uid INTEGER REFERENCES users(id),kind INTEGER,place TEXT,details TEXT,slot TEXT,status TEXT);
@@ -51,6 +53,16 @@ export function createApi(file = "watani.sqlite") {
   }
   for (let i = 1; i <= 12; i++) {
     const region = String(i).padStart(2, "0");
+    const chief = "region" + region + "@watani.test";
+    if (!db.prepare("SELECT id FROM users WHERE email=?").get(chief)) {
+      add(
+        "Coordination " + places[region].name,
+        chief,
+        "Watani26!",
+        "responsable",
+      );
+      db.prepare("UPDATE users SET region=? WHERE email=?").run(region, chief);
+    }
     const email = "terrain" + region + "@watani.test";
     if (!db.prepare("SELECT id FROM users WHERE email=?").get(email)) {
       add("Équipe " + places[region].name, email, "Watani26!", "technicien");
@@ -128,11 +140,24 @@ export function createApi(file = "watani.sqlite") {
       db.prepare("SELECT status,slot FROM cases WHERE slot IS NOT NULL").all(),
     );
   }
+  const board = () =>
+    JSON.parse(
+      db.prepare("SELECT body FROM board WHERE id=1").get()?.body || "null",
+    ) || initialBoard();
+  app.post("/api/board", (req, res) => {
+    const data = board();
+    const error = changeBoard(data, req.user, req.body, places);
+    if (error) return reject(res, error);
+    db.prepare("INSERT OR REPLACE INTO board VALUES(1,?)").run(
+      JSON.stringify(data),
+    );
+    res.json({ ok: true });
+  });
   app.get("/api/state", (req, res) => {
     const user = req.user;
     const cases = db
       .prepare(
-        "SELECT c.*,u.name FROM cases c JOIN users u ON u.id=c.uid WHERE c.uid=? OR ?=1 OR (c.kind=2 AND substr(c.area,1,2)=?) ORDER BY c.id DESC",
+        "SELECT c.*,u.name FROM cases c JOIN users u ON u.id=c.uid WHERE c.uid=? OR ?=1 OR (substr(c.area,1,2)=?) ORDER BY c.id DESC",
       )
       .all(user.id, Number(user.role === "agent"), user.region)
       .filter((c) => canRead(user, c));
@@ -140,7 +165,12 @@ export function createApi(file = "watani.sqlite") {
       "SELECT e.status,e.note,e.at,u.role FROM events e JOIN users u ON e.actor=u.id WHERE cid=? ORDER BY e.id",
     );
     for (const c of cases) c.history = history.all(c.id);
-    res.json({ user, cases, slots: slots() });
+    res.json({
+      user,
+      cases,
+      slots: slots(),
+      board: visibleBoard(board(), user),
+    });
   });
   app.post("/api/cases", (req, res) => {
     if (req.user.role !== "citoyen")
@@ -190,7 +220,7 @@ export function createApi(file = "watani.sqlite") {
     if (!nextSteps(req.user, c).includes(status))
       return reject(res, "Transition impossible. Actualisez le dossier.", 409);
     if (!checkNote(status, note))
-      return reject(res, "Ajoutez une réponse de 3 à 800 caractéres.");
+      return reject(res, "Ajoutez une réponse de 3 à 800 caractères.");
     transaction(() => {
       db.prepare("UPDATE cases SET status=? WHERE id=?").run(status, c.id);
       record(

@@ -16,7 +16,7 @@ function shape(code, geo) {
     x1 = -1e9,
     y1 = -1e9,
     path = "";
-  const scale = code.length === 2 ? 12 : code.length === 6 ? 3 : 1;
+  const scale = 1;
   for (const poly of polys)
     for (const ring of poly) {
       let oldX,
@@ -24,8 +24,8 @@ function shape(code, geo) {
         d = "",
         n = 0;
       for (const [a, b] of ring) {
-        const x = Math.round(((a + 18) * 8700) / scale) * scale,
-          y = Math.round(((37 - b) * 10000) / scale) * scale;
+        const x = Math.round(((a + 18) * 87000) / scale) * scale,
+          y = Math.round(((37 - b) * 100000) / scale) * scale;
         if (x === oldX && y === oldY) continue;
         d += !n ? "M" + x + "," + y : "l" + (x - oldX) + "," + (y - oldY);
         oldX = x;

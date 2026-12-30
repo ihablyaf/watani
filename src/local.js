@@ -1,4 +1,5 @@
 // Simulation volontaire, isolée du serveur et de ses utilisateurs.
+import { initialBoard, changeBoard, visibleBoard } from "../civic";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   availableSlots,
@@ -16,7 +17,7 @@ export async function simulate(path, token, body) {
     local: true,
     role,
     region,
-    id: "local-" + role,
+    id: "local-" + role + region,
     name:
       role === "citoyen"
         ? "Salma Amrani"
@@ -27,8 +28,22 @@ export async function simulate(path, token, body) {
   };
   const cases = JSON.parse((await AsyncStorage.getItem(key)) || "[]");
   const slots = availableSlots(cases);
+  const board =
+    JSON.parse((await AsyncStorage.getItem("demo-board")) || "null") ||
+    initialBoard();
+  if (path === "board") {
+    const error = changeBoard(board, user, body, places);
+    if (error) throw Error(error);
+    await AsyncStorage.setItem("demo-board", JSON.stringify(board));
+    return { ok: true };
+  }
   if (path === "state")
-    return { user, slots, cases: cases.filter((c) => canRead(user, c)) };
+    return {
+      user,
+      slots,
+      board: visibleBoard(board, user),
+      cases: cases.filter((c) => canRead(user, c)),
+    };
   if (path === "logout") return {};
   if (path === "cases") {
     const error = checkNew(body, places, villages);

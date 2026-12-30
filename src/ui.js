@@ -139,7 +139,7 @@ export function Heading({ title, on, action }) {
   );
 }
 export function SymbolBox({ kind }) {
-  const [bg, c] = colors[kind];
+  const [bg, c] = colors[kind % colors.length];
   return (
     <View style={{ ...iconBox, backgroundColor: bg }}>
       <I n={services[kind][1]} c={c} s={22} />

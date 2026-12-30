@@ -91,6 +91,11 @@ export function Account({ nav }) {
         <T color="white">{user.email}</T>
         <T color="#d1eae2">Profil fictif · {refNo(user.id)}</T>
       </View>
+      {user.role === "citoyen" ? (
+        <Btn title="Mon portefeuille" on={() => nav.navigate("Portefeuille")} />
+      ) : (
+        <Btn title="Pilotage" on={() => nav.navigate("Pilotage")} />
+      )}
       <Btn
         light
         title={

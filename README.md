@@ -1,6 +1,18 @@
-# WATANI • version mobile 0.2
+# WATANI • version mobile 0.3
 
 Prototype étudiant indépendant de services publics fictifs. Ne saisir aucune donnée réelle.
+
+## Nouveautés et parcours conseillés
+
+**Atlas.** La barre horizontale permet de comparer le relief, le fond satellite, les limites, la population et les projets. Un compte connecté dispose aussi de la couche Dossiers. Le bouton à droite de la recherche agrandit la carte. Après avoir choisi la commune, ouvrir Limites puis toucher un emplacement pour préremplir le signalement. Les couches Rues et Nuit utilisent Internet. Dans Rues, toucher Vue 3D pour incliner la carte et voir les bâtiments disponibles. Les volumes ne sont pas des relevés architecturaux.
+
+**Accès aux services.** Ouvrir Monde rural. Choisir la route, l’école ou le centre de santé. Modifier le seuil et la réduction de distance, puis sélectionner un douar pour ouvrir sa fiche. Les résultats reposent sur des moyennes de recensement et une hypothèse de réduction uniforme. Les données manquantes ne sont pas des distances nulles.
+
+**Projets publics.** Depuis la fiche d’une commune, l’agent ou le responsable régional publie un projet, précise le budget et met à jour les dépenses et l’avancement. Les citoyens peuvent apporter ou retirer leur soutien. La rubrique Avis permet de simuler une annonce locale et les inscriptions bénévoles. Les douze projets initiaux sont inventés. Sans session, seul le jeu d’exemples est affiché. Après connexion, actualiser pour voir les modifications des autres participants.
+
+**Guide et portefeuille.** Le guide classe 16 démarches par similarité de mots en français et en arabe avec quelques expressions en darija. La lecture est en français. Le portefeuille contient des reçus de dépôt sans valeur administrative et des dates de rappel locales. Le déverrouillage système est demandé sur mobile connecté. Le mode exercice et la version Web sont accessibles sans biométrie.
+
+**Données transmises.** La localisation est facultative et limitée à la demande de l’utilisateur. Le calcul du territoire se fait sur l’appareil. Supprimer le repère avant le dépôt si les coordonnées ne doivent pas être enregistrées. Les tuiles de rues et de nuit passent par OpenFreeMap et révèlent la zone consultée au fournisseur. Le bouton météo envoie un point représentatif de la commune à Open-Meteo. Le cœur de l’atlas et la simulation locale restent utilisables hors connexion.
 
 ## Démonstration sur un seul téléphone
 
@@ -32,8 +44,9 @@ Ouvrir http://localhost:4200 dans deux profils de navigateur. La commande de com
 | Citoyen | salma@watani.test | Watani26! |
 | Agent | agent@watani.test | Watani26! |
 | Technicien Marrakech-Safi | terrain07@watani.test | Watani26! |
+| Responsable Marrakech-Safi | region07@watani.test | Watani26! |
 
-Les comptes terrain01 à terrain12 suivent la numérotation des régions. Chaque équipe ne reçoit que les interventions de voirie qui lui sont affectées. La vérification des accès se fait sur le serveur.
+Les comptes terrain01 à terrain12 et region01 à region12 suivent la numérotation des régions. Chaque équipe ne reçoit que les interventions de voirie, d’eau, d’énergie et de propreté qui lui sont affectées. La vérification des accès se fait sur le serveur.
 
 ## Démonstration
 
@@ -76,7 +89,9 @@ Le fichier produit se trouve dans android/app/build/outputs/apk/release. La sign
 - src/ui.js contient les composants graphiques. src/client.js gère les appels et les jetons.
 - src/atlas.js gère la sélection des territoires. src/mapDocument.js dessine un maillage WebGL en relief ou une carte plane sur les appareils sans WebGL.
 - workflow.js regroupe les transitions et contrôles communs. src/local.js et src/workshop.js isolent la simulation sur appareil.
-- services.json décrit les huit formulaires. Les indices servent d’identifiants persistants. Conserver leur ordre.
+- services.json décrit les seize formulaires. Les indices servent d’identifiants persistants. Conserver leur ordre.
+- civic.js définit les règles de publication, de participation et de budget partagées entre la simulation et l’API.
+- src/territory.js regroupe la participation citoyenne, la météo, le pilotage et la simulation rurale. src/guide.js gère la recherche et les reçus.
 - server/api.mjs gère les utilisateurs, les sessions, les créneaux, les dossiers et les événements.
 - server/test.mjs vérifie l’API avec une base en mémoire.
 - docs/Cahier-des-charges.pdf présente les exigences. Modifier le fichier HTML voisin et l’imprimer au format A4 avec les arrière-plans pour réviser le PDF.
