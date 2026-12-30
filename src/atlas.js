@@ -59,7 +59,7 @@ export function Atlas({ open, nav, params, small }) {
     [max, limit] = useState(12),
     [saved, star] = useState("");
   const [full, expand] = useState(false),
-    [mode, layer] = useState("Relief"),
+    [mode, layer] = useState("Plan"),
     [pin, mark] = useState(null);
   useEffect(() => {
     if (params.area)
@@ -101,10 +101,14 @@ export function Atlas({ open, nav, params, small }) {
   );
   const html = useMemo(
     () =>
-      local && shapes[area] && ["Rues", "Nuit"].includes(mode)
-        ? streets(area, mode === "Nuit", pin)
+      ["Plan", "Nuit"].includes(mode)
+        ? streets(
+            local && !shapes[area] ? province : area,
+            mode === "Nuit",
+            pin,
+          )
         : mapDocument(mapIds, mode, values, pin),
-    [mapIds, mode, values, pin],
+    [area, mapIds, mode, values, pin],
   );
   const gps = () =>
     run(async () => {
@@ -123,7 +127,7 @@ export function Atlas({ open, nav, params, small }) {
         );
       pick(k);
       mark({ latitude: coords.latitude, longitude: coords.longitude });
-      layer("Limites");
+      if (!["Plan", "Nuit"].includes(mode)) layer("Limites");
     });
 
   const q = normalize(query);
@@ -144,7 +148,7 @@ export function Atlas({ open, nav, params, small }) {
   }, [area, q, children]);
   const pick = (k, v = null) => {
     if (k && !places[k]) return;
-    if (["Rues", "Nuit"].includes(mode)) layer("Relief");
+
     choose(k);
     mark(null);
     expand(false);
@@ -231,9 +235,11 @@ export function Atlas({ open, nav, params, small }) {
               ", " +
               pin.longitude.toFixed(5) +
               " · modifiable dans la demande"
-            : mode === "Relief"
-              ? "Touchez la commune pour passer en 2D, puis placez un repère."
-              : "En 2D, touchez la commune pour poser un repère."}
+            : ["Plan", "Nuit"].includes(mode)
+              ? "Touchez une rue pour placer le repère de votre demande."
+              : mode === "Relief"
+                ? "Touchez la commune pour passer en 2D, puis placez un repère."
+                : "En 2D, touchez la commune pour poser un repère."}
         </T>
       )}
       {pin && <Btn light title="Effacer le repère" on={() => mark(null)} />}
@@ -476,8 +482,9 @@ export function Atlas({ open, nav, params, small }) {
           </ScrollView>
           <Chips
             items={[
+              "Plan",
+              "Nuit",
               "Relief",
-              ...(local && shapes[area] ? ["Rues", "Nuit"] : []),
               "Satellite",
               "Limites",
               "Population",
@@ -487,10 +494,10 @@ export function Atlas({ open, nav, params, small }) {
             current={mode}
             choose={layer}
           />
-          {["Nuit", "Rues"].includes(mode) && (
+          {["Nuit", "Plan"].includes(mode) && (
             <T size={11} color={grey}>
-              En ligne · OpenFreeMap © OpenMapTiles © OpenStreetMap · Seules les
-              zones consultées sont demandées.
+              En ligne · OpenFreeMap © OpenMapTiles © OpenStreetMap · Zones
+              consultées transmises.
             </T>
           )}
           {["Population", "Projets", "Dossiers"].includes(mode) && (
@@ -519,7 +526,7 @@ export function Atlas({ open, nav, params, small }) {
                 flex: full ? 1 : small ? undefined : 1.45,
                 height:
                   small && !full
-                    ? Math.max(122, Math.min(height * 0.42, height - 460))
+                    ? Math.max(135, Math.min(height * 0.46, height - 505))
                     : undefined,
                 borderRadius: 21,
                 overflow: "hidden",
@@ -530,6 +537,27 @@ export function Atlas({ open, nav, params, small }) {
                 key={mode + area}
                 html={html}
                 onPick={(k) => {
+                  if (typeof k === "string" && k.startsWith("geo:")) {
+                    const [zoom, latitude, longitude] = k
+                      .slice(4)
+                      .split(",")
+                      .map(Number);
+                    if (![zoom, latitude, longitude].every(Number.isFinite))
+                      return;
+                    const hit = communeAt(latitude, longitude);
+                    if (!hit)
+                      return fail(
+                        "Choisissez un point dans une commune répertoriée au Maroc.",
+                      );
+                    if (zoom < 6.5) return pick(hit.slice(0, 2));
+                    if (zoom < 9) return pick(hit.slice(0, 6));
+                    if (hit !== area) pick(hit);
+                    if (zoom >= 12) {
+                      mark({ latitude, longitude });
+                      expand(false);
+                    }
+                    return;
+                  }
                   if (
                     typeof k === "string" &&
                     k.startsWith("pin:") &&
@@ -542,7 +570,7 @@ export function Atlas({ open, nav, params, small }) {
                       .map(Number);
                     if (communeAt(latitude, longitude) === area) {
                       mark({ latitude, longitude });
-                      if (!["Rues", "Nuit"].includes(mode)) layer("Limites");
+                      if (!["Plan", "Nuit"].includes(mode)) layer("Limites");
                       expand(false);
                     } else
                       fail("Ce repère est hors de la commune sélectionnée.");

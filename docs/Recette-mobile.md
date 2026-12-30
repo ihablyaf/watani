@@ -43,3 +43,7 @@ Installation et lancement vérifiés sur un émulateur Android API 37, x86_64, �
 Installation, démarrage, accès citoyen en simulation locale, carte en relief des douze régions et recherche de Marrakech vérifiés sur Android API 37, x86_64. La sélection de la commune donne accès aux vues Rues et Nuit. Les deux ont chargé les bâtiments en 3D avec une connexion Internet. Le démarrage à froid de la carte a pris plusieurs secondes et le contraste des rues en vue de nuit reste à améliorer. Captures dans [android/v03](android/v03).
 
 La géolocalisation réelle, la météo, le déverrouillage système et les performances sur appareil physique restent à vérifier. Aucun test iOS effectué.
+
+## Carte 0.3.1 en vue mobile Web
+
+Le test en ligne `python tools/carte.py` vérifie le chargement du plan national, le choix d’une région par toucher, la recherche de Marrakech et la pose d’un repère sur le plan de rues. Le parcours hors ligne reste disponible via Relief et Limites. Le fond de plan provient d’OpenFreeMap. La couche Satellite reste une mosaïque nationale de faible résolution.

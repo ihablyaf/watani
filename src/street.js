@@ -1,32 +1,79 @@
+import shapes from "../data/shapes.json";
 import anchors from "../data/anchors.json";
 import lib from "../data/maplibre.json";
-// Only the on-demand street layer contacts OpenFreeMap. Code is bundled, never downloaded at runtime.
+// Project the offline atlas back to WGS84 for MapLibre.
+const ll = (x, y) => [x / 87000 - 18, 37 - y / 1e5];
+function frame(id) {
+  const rows = id
+    ? [shapes[id]]
+    : Object.keys(shapes)
+        .filter((k) => k.length === 2)
+        .map((k) => shapes[k]);
+  const edge = (n, fn) => fn(...rows.map((r) => r[n]));
+  return [
+    ll(edge(1, Math.min), edge(4, Math.max)),
+    ll(edge(3, Math.max), edge(2, Math.min)),
+  ];
+}
+function outline(id) {
+  const paths = [];
+  let x, y;
+  for (const [, cmd, a, b] of shapes[id][0].matchAll(
+    /([Ml])(-?\d+),(-?\d+)/g,
+  )) {
+    if (cmd === "M") {
+      paths.push([]);
+      x = +a;
+      y = +b;
+    } else {
+      x += Number(a);
+      y += Number(b);
+    }
+    paths[paths.length - 1].push(ll(x, y).map((v) => +v.toFixed(5)));
+  }
+  return paths.filter((p) => p.length > 1);
+}
+let borders;
+function boundaries(id) {
+  if (id) return outline(id);
+  return (borders ??= Object.keys(shapes)
+    .filter((k) => k.length === 2)
+    .flatMap(outline));
+}
 export function streets(id, night, pin) {
-  const [x, y] = anchors[id];
+  const [x, y] = anchors[id] || [0, 0];
+  const local = id.length > 6;
   const center = pin
     ? [pin.longitude, pin.latitude]
     : [x / 87000 - 18, 37 - y / 1e5];
+  const camera =
+    pin || local
+      ? { center, zoom: pin ? 16 : 13 }
+      : { bounds: frame(id), fitBoundsOptions: { padding: 24, maxZoom: 12 } };
   return `<!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://tiles.openfreemap.org; img-src data: blob: https://tiles.openfreemap.org; worker-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob:">
  <style>${lib.css}
  body,#map{position:absolute;inset:0;margin:0;font:12px sans-serif;color:#053b34}#msg,#tilt{position:absolute;left:10px;background:#fff;border-radius:10px;border:none;padding:10px}#msg{bottom:22px;max-width:70%}#tilt{top:10px;font-weight:bold}#map .maplibregl-ctrl-attrib{font-size:9px}</style>
- <div id="map"></div><div id="msg">Chargement des rues…</div><button id="tilt">Vue 3D</button>
+ <div id="map"></div><div id="msg">Chargement de la carte…</div><button id="tilt">Vue 3D</button>
  <script>${lib.js}
  </script><script>
  const box=document.querySelector('#msg'),tilt=document.querySelector('#tilt');
  const retry=()=>{box.style.display='block';box.textContent='Fond en ligne indisponible. Utilisez la couche Limites.'};
  const timeout=setTimeout(retry,15000);
  try{
- const m=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/${night ? "dark" : "liberty"}',center:${JSON.stringify(center)},zoom:${pin ? 16 : 13},pitch:0,minZoom:9,attributionControl:false});
+ const m=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/${night ? "dark" : "liberty"}',...${JSON.stringify(camera)},pitch:0,minZoom:3,maxZoom:19,renderWorldCopies:false,attributionControl:false});
  m.addControl(new maplibregl.NavigationControl({visualizePitch:true}));
  m.addControl(new maplibregl.AttributionControl({compact:true}));
  m.on('load',()=>{
  clearTimeout(timeout);box.style.display='none';
+ m.addSource('territoire',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:${JSON.stringify(boundaries(id))}}}});
+ m.addLayer({id:'contours',type:'line',source:'territoire',paint:{'line-color':'${night ? "#65e6c2" : "#08785e"}','line-width':1.5,'line-opacity':['interpolate',['linear'],['zoom'],5,0.8,10,0.45,15,0.2]}});
+
  if(!m.getLayer('building-3d')&&m.getSource('openmaptiles'))m.addLayer({id:'building-3d',type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#819890','fill-extrusion-height':['coalesce',['get','render_height'],5],'fill-extrusion-opacity':0.85}});
  });
- tilt.onclick=()=>{const three=m.getPitch()<25;m.easeTo({pitch:three?58:0,zoom:three?Math.max(m.getZoom(),16):m.getZoom(),duration:500});tilt.textContent=three?'Vue 2D':'Vue 3D'};
+ tilt.onclick=()=>{const three=m.getPitch()<25;m.easeTo({pitch:three?58:0,zoom:three&&m.getZoom()>=12?Math.max(m.getZoom(),16):m.getZoom(),duration:500});tilt.textContent=three?'Vue 2D':'Vue 3D'};
  ${pin ? "new maplibregl.Marker({color:'#b43f27'}).setLngLat(" + JSON.stringify(center) + ").addTo(m);" : ""}
- m.on('click',e=>{const id='pin:'+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(id);else parent.postMessage({watani:id},'*')});
+ m.on('click',e=>{const id='geo:'+m.getZoom().toFixed(2)+','+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(id);else parent.postMessage({watani:id},'*')});
  }catch(e){clearTimeout(timeout);retry()}
  </script></html>`;
 }

@@ -15,6 +15,7 @@ with sync_playwright() as p:
 
     page.goto("http://localhost:4200")
     click("Carte")
+    click("Relief")
     frame=page.frame_locator("iframe").last
     frame.locator("#surface").wait_for()
     frame.locator("#plus").click()

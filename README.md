@@ -1,10 +1,10 @@
-# WATANI • version mobile 0.3
+# WATANI • version mobile 0.3.1
 
 Prototype étudiant indépendant de services publics fictifs. Ne saisir aucune donnée réelle.
 
 ## Nouveautés et parcours conseillés
 
-**Atlas.** La barre horizontale permet de comparer le relief, le fond satellite, les limites, la population et les projets. Un compte connecté dispose aussi de la couche Dossiers. Le bouton à droite de la recherche agrandit la carte. Après avoir choisi la commune, ouvrir Limites puis toucher un emplacement pour préremplir le signalement. Les couches Rues et Nuit utilisent Internet. Dans Rues, toucher Vue 3D pour incliner la carte et voir les bâtiments disponibles. Les volumes ne sont pas des relevés architecturaux.
+**Atlas.** La barre horizontale permet de comparer le relief, le fond satellite, les limites, la population et les projets. Un compte connecté dispose aussi de la couche Dossiers. Le bouton à droite de la recherche agrandit la carte. Après avoir choisi la commune, ouvrir Limites puis toucher un emplacement pour préremplir le signalement. Plan et Nuit utilisent Internet. La carte s’ouvre sur Plan. Déplacer la carte et zoomer avec deux doigts pour passer du pays aux rues. Toucher une zone pour choisir un territoire ou, à partir du niveau de zoom 12, déposer un repère. Sans connexion, sélectionner Limites ou Relief. Dans Plan, toucher Vue 3D pour incliner la carte et voir les bâtiments disponibles. Les volumes ne sont pas des relevés architecturaux.
 
 **Accès aux services.** Ouvrir Monde rural. Choisir la route, l’école ou le centre de santé. Modifier le seuil et la réduction de distance, puis sélectionner un douar pour ouvrir sa fiche. Les résultats reposent sur des moyennes de recensement et une hypothèse de réduction uniforme. Les données manquantes ne sont pas des distances nulles.
 
