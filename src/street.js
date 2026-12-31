@@ -1,3 +1,4 @@
+import { mapTools, handlers } from "./mapTools";
 import rtl from "../data/rtl.json";
 import shapes from "../data/shapes.json";
 import anchors from "../data/anchors.json";
@@ -41,7 +42,7 @@ function boundaries(id) {
     .filter((k) => k.length === 2)
     .flatMap(outline));
 }
-export function streets(id, night, pin) {
+export function streets(id, night, pin, year) {
   const [x, y] = anchors[id] || [0, 0];
   const local = id.length > 6;
   const center = pin
@@ -52,10 +53,11 @@ export function streets(id, night, pin) {
       ? { center, zoom: pin ? 16 : 13 }
       : { bounds: frame(id), fitBoundsOptions: { padding: 24, maxZoom: 12 } };
   return `<!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
- <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://tiles.openfreemap.org; img-src data: blob: https://tiles.openfreemap.org; worker-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; img-src https://tiles.maps.eox.at data: blob: https://tiles.openfreemap.org; worker-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:">
  <style>${lib.css}
  body,#map{position:absolute;inset:0;margin:0;font:12px sans-serif;color:#053b34}#msg,#tilt{position:absolute;left:10px;background:#fff;border-radius:10px;border:none;padding:10px}#msg{bottom:22px;max-width:70%}#tilt{top:10px;font-weight:bold}#map .maplibregl-ctrl-attrib{font-size:9px}</style>
  <div id="map"></div><div id="msg">Chargement de la carte…</div><button id="tilt">Vue 3D</button>
+ ${mapTools}
  <script>${lib.js}
  </script><script>
  const box=document.querySelector('#msg'),tilt=document.querySelector('#tilt');
@@ -68,16 +70,25 @@ export function streets(id, night, pin) {
  const m=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/${night ? "dark" : "liberty"}',...${JSON.stringify(camera)},pitch:0,minZoom:3,maxZoom:19,renderWorldCopies:false,attributionControl:false});
  m.addControl(new maplibregl.NavigationControl({visualizePitch:true}));
  m.addControl(new maplibregl.AttributionControl({compact:true}));
+ ${handlers}
  m.on('load',()=>{
  clearTimeout(timeout);box.style.display='none';
+ ${
+   year
+     ? `m.addSource('eox',{type:'raster',tileSize:256,maxzoom:14,tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-${year}_3857/default/g/{z}/{y}/{x}.jpg']});
+ for(const l of m.getStyle().layers)if(l.type!=='symbol')m.setLayoutProperty(l.id,'visibility','none');
+ m.addLayer({id:'summer',type:'raster',source:'eox'},m.getStyle().layers.find(l=>l.type==='symbol')?.id);
+ m.on('error',e=>{if(e.sourceId==='eox')message('Satellite indisponible · choisissez Plan')});`
+     : ""
+ }
  m.addSource('territoire',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:${JSON.stringify(boundaries(id))}}}});
  m.addLayer({id:'contours',type:'line',source:'territoire',paint:{'line-color':'${night ? "#65e6c2" : "#08785e"}','line-width':1.5,'line-opacity':['interpolate',['linear'],['zoom'],5,0.8,10,0.45,15,0.2]}});
 
- if(!m.getLayer('building-3d')&&m.getSource('openmaptiles'))m.addLayer({id:'building-3d',type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#819890','fill-extrusion-height':['coalesce',['get','render_height'],5],'fill-extrusion-opacity':0.85}});
+ if(${!year}&&!m.getLayer('building-3d')&&m.getSource('openmaptiles'))m.addLayer({id:'building-3d',type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#819890','fill-extrusion-height':['coalesce',['get','render_height'],5],'fill-extrusion-opacity':0.85}});
  });
  tilt.onclick=()=>{const three=m.getPitch()<25;m.easeTo({pitch:three?58:0,zoom:three&&m.getZoom()>=12?Math.max(m.getZoom(),16):m.getZoom(),duration:500});tilt.textContent=three?'Vue 2D':'Vue 3D'};
  ${pin ? "new maplibregl.Marker({color:'#b43f27'}).setLngLat(" + JSON.stringify(center) + ").addTo(m);" : ""}
- m.on('click',e=>{const id='geo:'+m.getZoom().toFixed(2)+','+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(id);else parent.postMessage({watani:id},'*')});
+ m.on('click',e=>{if(measuring){measure(e.lngLat);return}const id='geo:'+m.getZoom().toFixed(2)+','+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(id);else parent.postMessage({watani:id},'*')});
  }catch(e){clearTimeout(timeout);retry()}
  </script></html>`;
 }

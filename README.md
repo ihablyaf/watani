@@ -1,6 +1,16 @@
-# WATANI • version mobile 0.3.1
+# WATANI • version mobile 0.4.0
 
 Prototype étudiant indépendant de services publics fictifs. Ne saisir aucune donnée réelle.
+
+## Parcours de la version 0.4
+
+L’application utilise uniquement des données d’exercice. **Carte → Explorer** donne accès à la mesure de distance et à la recherche des rues et établissements visibles après zoom. **Satellite** affiche la mosaïque 2024. **2018** montre l’autre millésime. Les données de la zone consultée passent par EOX et OpenFreeMap. Les toponymes actuels restent visibles. Ne pas déduire l’année de construction d’un bâtiment de ces vues. Google Maps reçoit la destination sur demande d’itinéraire externe.
+
+**Réglages** permet de tester le mode sombre, la taille du texte et les traductions partielles de la navigation. **Notifications** rassemble l’historique des dossiers visibles et les publications. Actualisation manuelle, sans notification système. Dans **Monde rural**, comparer le coût de deux scénarios par habitant des douars qui franchiraient le seuil. L’exercice de coordination ne déclenche aucune assistance.
+
+Les identifiants supplémentaires sont `national@watani.test`, `province@watani.test`, `commune@watani.test` et `chef@watani.test`. Mot de passe fictif commun `Watani26!`. Le national reçoit uniquement des agrégats du suivi. Les trois autres comptes portent sur le pilote de Marrakech. L’agent de coordination conserve un accès opérationnel étendu pour la démo. Dans le portefeuille, les QR de nouveaux dossiers connectés renvoient des codes à copier dans **Compte**. Un tiers connecté qui dispose du code peut lire la référence et l’état. Utiliser une base de test et des images sans personne identifiable.
+
+[Présentation orale pour sept personnes](docs/Soutenance.md) · [Recette](docs/Recette-mobile.md) · [Répartition](docs/Plan-equipe.md)
 
 ## Nouveautés et parcours conseillés
 
@@ -10,7 +20,7 @@ Prototype étudiant indépendant de services publics fictifs. Ne saisir aucune d
 
 **Projets publics.** Depuis la fiche d’une commune, l’agent ou le responsable régional publie un projet, précise le budget et met à jour les dépenses et l’avancement. Les citoyens peuvent apporter ou retirer leur soutien. La rubrique Avis permet de simuler une annonce locale et les inscriptions bénévoles. Les douze projets initiaux sont inventés. Sans session, seul le jeu d’exemples est affiché. Après connexion, actualiser pour voir les modifications des autres participants.
 
-**Guide et portefeuille.** Le guide classe 16 démarches par similarité de mots en français et en arabe avec quelques expressions en darija. La lecture est en français. Le portefeuille contient des reçus de dépôt sans valeur administrative et des dates de rappel locales. Le déverrouillage système est demandé sur mobile connecté. Le mode exercice et la version Web sont accessibles sans biométrie.
+**Guide et portefeuille.** Le guide classe 21 démarches par similarité de mots et groupes de caractères en français, en arabe et en anglais avec quelques expressions en darija. Lecture française ou arabe selon les voix disponibles. Le portefeuille contient des reçus de dépôt sans valeur administrative et des dates de rappel locales. Le déverrouillage système est demandé sur mobile connecté. Le mode exercice et la version Web sont accessibles sans biométrie.
 
 **Données transmises.** La localisation est facultative et limitée à la demande de l’utilisateur. Le calcul du territoire se fait sur l’appareil. Supprimer le repère avant le dépôt si les coordonnées ne doivent pas être enregistrées. Les tuiles de rues et de nuit passent par OpenFreeMap et révèlent la zone consultée au fournisseur. Le bouton météo envoie un point représentatif de la commune à Open-Meteo. Le cœur de l’atlas et la simulation locale restent utilisables hors connexion.
 
@@ -89,9 +99,9 @@ Le fichier produit se trouve dans android/app/build/outputs/apk/release. La sign
 - src/ui.js contient les composants graphiques. src/client.js gère les appels et les jetons.
 - src/atlas.js gère la sélection des territoires. src/mapDocument.js dessine un maillage WebGL en relief ou une carte plane sur les appareils sans WebGL.
 - workflow.js regroupe les transitions et contrôles communs. src/local.js et src/workshop.js isolent la simulation sur appareil.
-- services.json décrit les seize formulaires. Les indices servent d’identifiants persistants. Conserver leur ordre.
+- services.json décrit les 21 formulaires. Les indices servent d’identifiants persistants. Conserver leur ordre.
 - civic.js définit les règles de publication, de participation et de budget partagées entre la simulation et l’API.
-- src/territory.js regroupe la participation citoyenne, la météo, le pilotage et la simulation rurale. src/guide.js gère la recherche et les reçus.
+- src/territory.js regroupe la participation citoyenne, la météo, le pilotage et la simulation rurale. src/guide.js et src/intent.js proposent les démarches. src/evidence.js gère les photos et le contrôle du reçu. src/hub.js contient les réglages, les notifications et les exercices.
 - server/api.mjs gère les utilisateurs, les sessions, les créneaux, les dossiers et les événements.
 - server/test.mjs vérifie l’API avec une base en mémoire.
 - docs/Cahier-des-charges.pdf présente les exigences. Modifier le fichier HTML voisin et l’imprimer au format A4 avec les arrière-plans pour réviser le PDF.
@@ -99,4 +109,3 @@ Le fichier produit se trouve dans android/app/build/outputs/apk/release. La sign
 ## Limites
 
 Le prototype reste local. Le rôle agent de coordination couvre encore tous les services. Les validations ne délivrent aucun acte officiel. Les brouillons sont locaux et les échanges entre appareils nécessitent un serveur partagé. Avant toute diffusion, retirer les comptes de démonstration et revoir les autorisations et l’hébergement. Les lots de la page 5 sont proposés à l’équipe, sous réserve d’accord pédagogique.
-

@@ -1,5 +1,7 @@
+import { View, usePrefs } from "./settings";
+import { roles, scopes } from "../workflow";
 import React, { useState } from "react";
-import { View } from "react-native";
+import {} from "react-native";
 import { useApp } from "./session";
 import { T, Btn, card, grey } from "./ui";
 import places from "../data/places.json";
@@ -25,8 +27,8 @@ export function Workshop({ nav, params = {} }) {
         Simulation hors ligne
       </T>
       <T size={14} color={grey}>
-        Testez les quatre rôles sur ce téléphone. Les dossiers fictifs restent
-        sur l’appareil, séparés du serveur.
+        Testez les différents rôles sur ce téléphone. Les dossiers fictifs
+        restent sur l’appareil, séparés du serveur.
       </T>
       {user?.role !== "citoyen" && (
         <Btn light title="Citoyen" icon="user" on={() => change("citoyen")} />
@@ -39,6 +41,14 @@ export function Workshop({ nav, params = {} }) {
           on={() => change("agent")}
         />
       )}
+      {Object.entries(scopes).map(([role, k]) => (
+        <Btn
+          key={role}
+          light
+          title={roles[role] + (k ? " · " + places[k].name : "")}
+          on={() => change(role, k || "")}
+        />
+      ))}
       {region && (
         <Btn
           title={"Équipe " + region + " · " + places[region].name}

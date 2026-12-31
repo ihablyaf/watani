@@ -1,5 +1,7 @@
+import { View, usePrefs } from "./settings";
+import { deadline, roles } from "../workflow";
 import React, { useState, useMemo } from "react";
-import { View, ScrollView, TextInput, Platform } from "react-native";
+import { ScrollView, TextInput, Platform } from "react-native";
 import { useApp } from "./session";
 import {
   T,
@@ -163,6 +165,7 @@ export function Rural({ params, open }) {
           Cette estimation ne calcule ni itinéraire ni effet réel d’un chantier.
         </T>
       </View>
+      {ok && <Compare far={far} limit={limit} improvement={improvement} />}
       <Heading title="Les plus éloignés" />
       {rows.length === 0 && <T>Aucune mesure publiée pour ce territoire.</T>}
       {rows.slice(0, 12).map((r) => (
@@ -192,6 +195,8 @@ export function Board({ params, open }) {
   const [type, kind] = useState(params.type || "Projet"),
     [active, select] = useState(null),
     [title, name] = useState(""),
+    [owner, assign] = useState(""),
+    [due, schedule] = useState(""),
     [budget, cost] = useState(""),
     [note, write] = useState(""),
     [spent, pay] = useState(""),
@@ -210,6 +215,8 @@ export function Board({ params, open }) {
         title,
         area: scope,
         budget: Number(budget),
+        owner,
+        due,
         note,
         spent: Number(spent),
         progress: Number(progress),
@@ -218,6 +225,8 @@ export function Board({ params, open }) {
       write("");
       name("");
       cost("");
+      assign("");
+      schedule("");
       select(null);
       tell(
         action === "support"
@@ -287,7 +296,15 @@ export function Board({ params, open }) {
         <View style={card}>
           <Field title="Titre" value={title} on={name} />
           {project && (
-            <Field title="Budget prévu (MAD)" value={budget} on={cost} />
+            <>
+              <Field title="Budget prévu (MAD)" value={budget} on={cost} />
+              <Field title="Organisme pilote" value={owner} on={assign} />
+              <Field
+                title="Livraison prévue (AAAA-MM-JJ)"
+                value={due}
+                on={schedule}
+              />
+            </>
           )}
           <Field multi title="Description" value={note} on={write} />
           <Btn title="Publier" on={() => send("publish")} disabled={busy} />
@@ -330,6 +347,18 @@ export function Board({ params, open }) {
                 {x.progress} % réalisés · {fmt(x.spent)} / {fmt(x.budget)} MAD
               </T>
             </>
+          )}
+          {project && (
+            <T color={grey}>
+              {x.owner || "Commune pilote"} ·{" "}
+              {x.due
+                ? "Livraison " +
+                  x.due +
+                  (!x.closed && Date.now() > Date.parse(x.due) + 86400000
+                    ? " · Échéance dépassée"
+                    : "")
+                : "Calendrier à préciser"}
+            </T>
           )}
           {x.events.slice(-3).map((e, i) => (
             <View key={i}>
@@ -407,13 +436,57 @@ export function Board({ params, open }) {
   );
 }
 export function Operations({ open }) {
-  const { cases, user, run, refresh } = useApp();
+  const { cases, user, run, refresh, stats } = useApp();
   if (!user || user.role === "citoyen")
     return <T>Accès réservé aux équipes.</T>;
-  const current = cases.filter((c) => !["Validé", "Refusé"].includes(c.status)),
-    late = current.filter(
-      (c) => Date.now() - c.history.at(-1).at > 48 * 3600000,
+  if (user.role === "national")
+    return (
+      <>
+        <Heading
+          title="Vue nationale"
+          action="Actualiser"
+          on={() => run(refresh)}
+        />
+        <T color={grey}>
+          Indicateurs agrégés sans accès aux dossiers individuels.
+        </T>
+        {Object.keys(places)
+          .filter((k) => k.length === 2)
+          .sort()
+          .concat(stats?.Autres ? ["Autres"] : [])
+          .map((k) => {
+            const s = stats?.[k] || { count: 0, late: 0, done: 0 };
+            return (
+              <View key={k} style={card}>
+                <T b>{places[k]?.name || "Sans territoire"}</T>
+                <T>
+                  {s.count} dépôts · {s.done} résolus · {s.late} hors délai
+                </T>
+                <View
+                  style={{
+                    height: 6,
+                    borderRadius: 5,
+                    backgroundColor: "#e2ede5",
+                  }}
+                >
+                  <View
+                    style={{
+                      height: 6,
+                      borderRadius: 5,
+                      backgroundColor: green,
+                      width: (100 * s.done) / (s.count || 1) + "%",
+                    }}
+                  />
+                </View>
+              </View>
+            );
+          })}
+      </>
     );
+  const current = cases.filter(
+      (c) => !["Validé", "Refusé", "Confirmé"].includes(c.status),
+    ),
+    late = current.filter((c) => deadline(c).late);
   const areas = [
     ...new Set(cases.map((c) => c.area?.slice(0, 2)).filter(Boolean)),
   ];
@@ -421,6 +494,7 @@ export function Operations({ open }) {
     <>
       <Heading title="Pilotage" action="Actualiser" on={() => run(refresh)} />
       <T color={grey}>
+        {roles[user.role]} ·{" "}
         {places[user.region]?.name || "Coordination nationale"} · Données de
         votre périmètre
       </T>
@@ -428,7 +502,10 @@ export function Operations({ open }) {
         <T b size={25}>
           {current.length} ouverts · {cases.length - current.length} clos
         </T>
-        <T>Seuil de démonstration · 48 h sans mise à jour</T>
+        <T>
+          Revue automatique après 12 h en priorité haute ou 48 h en priorité
+          normale.
+        </T>
         {late.length === 0 && (
           <T color={green}>Aucun dossier en attente prolongée.</T>
         )}
@@ -483,5 +560,81 @@ export function Operations({ open }) {
       ))}
       <Btn title="Voir les dossiers" on={() => open("Suivi")} />
     </>
+  );
+}
+
+function Compare({ far, limit, improvement: a }) {
+  const [b, edit] = useState("4"),
+    [aCost, cost] = useState("1500000"),
+    [bCost, cost2] = useState("3000000");
+
+  const reduction = Number(b.replace(",", ".")),
+    valid =
+      b.trim() &&
+      Number.isFinite(reduction) &&
+      reduction >= 0 &&
+      [aCost, bCost].every(
+        (s) => Number.isSafeInteger(Number(s)) && Number(s) > 0,
+      );
+  const measures = [a, reduction].map((v, i) => {
+    const reached = far.filter((r) => r.distance - v <= limit);
+    const n = reached.reduce((t, r) => t + r.n, 0);
+    return { v, n, cost: Number(i ? bCost : aCost), count: reached.length };
+  });
+  return (
+    <View style={card}>
+      <T b size={20}>
+        Comparer deux investissements
+      </T>
+      <T color={grey}>
+        Le scénario A reprend la réduction de distance ci-dessus. Les budgets
+        sont fictifs.
+      </T>
+      <Field title="Budget A en MAD" value={aCost} on={cost} />
+      <Field title="Réduction B (km)" value={b} on={edit} />
+      <Field title="Budget B en MAD" value={bCost} on={cost2} />
+      {valid ? (
+        measures.map((m, i) => (
+          <View key={i} style={{ gap: 6 }}>
+            <T b>
+              {i ? "B" : "A"} · {m.v} km · {m.count} douars
+            </T>
+            <View
+              style={{
+                backgroundColor: "#e1ede8",
+                borderRadius: 8,
+                height: 10,
+              }}
+            >
+              <View
+                style={{
+                  width:
+                    (100 * m.n) / Math.max(1, ...measures.map((x) => x.n)) +
+                    "%",
+                  height: 10,
+                  borderRadius: 8,
+                  backgroundColor: i ? "#bd8627" : green,
+                }}
+              />
+            </View>
+            <T>
+              {m.n.toLocaleString("fr-FR")} habitants ·{" "}
+              {m.n
+                ? (m.cost / m.n).toFixed(2) + " MAD par habitant"
+                : "ratio indisponible"}
+            </T>
+          </View>
+        ))
+      ) : (
+        <T>
+          Utilisez des budgets entiers positifs et une distance positive ou
+          nulle.
+        </T>
+      )}
+      <T size={12} color={grey}>
+        Ratio indicatif par habitant des douars qui atteindraient le seuil. Les
+        habitants de deux scénarios peuvent se recouper.
+      </T>
+    </View>
   );
 }

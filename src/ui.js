@@ -1,5 +1,7 @@
+import { View, usePrefs } from "./settings";
+import { surface, textColor } from "./settings";
 import React from "react";
-import { View, Text, TextInput, Pressable } from "react-native";
+import { Text, TextInput, Pressable } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 
 export const green = "#076653",
@@ -22,25 +24,36 @@ export const iconBox = {
   alignItems: "center",
   justifyContent: "center",
 };
-export const T = ({ size = 15, b, color = ink, style, children }) => (
-  <Text
-    style={[
-      {
-        fontSize: size,
-        color,
-        fontWeight: b ? "700" : "400",
-        lineHeight: Math.ceil(size * 1.38),
-      },
-      style,
-    ]}
-  >
-    {children}
-  </Text>
-);
-export const I = ({ n, c = green, s = 20 }) => (
-  <Feather name={n} size={s} color={c} />
-);
+export const T = ({ size = 15, b, color = ink, style, children }) => {
+  const { dark, large, translate, lang } = usePrefs();
+  size = large && size >= 13 ? Math.round(size * 1.14) : size;
+  const value = translate(children);
+  return (
+    <Text
+      style={[
+        {
+          fontSize: size,
+          color: dark ? textColor(color) : color,
+          flexShrink: 1,
+          ...(lang === 1 && value !== children
+            ? { writingDirection: "rtl", textAlign: "right" }
+            : {}),
+          fontWeight: b ? "700" : "400",
+          lineHeight: Math.ceil(size * 1.38),
+        },
+        style,
+      ]}
+    >
+      {value}
+    </Text>
+  );
+};
+export const I = ({ n, c = green, s = 20 }) => {
+  const { dark } = usePrefs();
+  return <Feather name={n} size={s} color={dark ? textColor(c) : c} />;
+};
 export function Tap({ on, style, children, label, disabled }) {
+  const { dark } = usePrefs();
   return (
     <Pressable
       accessibilityRole="button"
@@ -48,7 +61,7 @@ export function Tap({ on, style, children, label, disabled }) {
       disabled={disabled}
       onPress={on}
       style={({ pressed, hovered }) => [
-        style,
+        dark ? surface(style) : style,
         { opacity: disabled ? 0.5 : pressed ? 0.66 : hovered ? 0.83 : 1 },
       ]}
     >
@@ -57,6 +70,7 @@ export function Tap({ on, style, children, label, disabled }) {
   );
 }
 export function Btn({ on, title, icon, light, accent, disabled }) {
+  const { dark } = usePrefs();
   const c = light ? green : accent ? ink : "white";
   return (
     <Tap
@@ -64,7 +78,13 @@ export function Btn({ on, title, icon, light, accent, disabled }) {
       disabled={disabled}
       style={{
         ...row,
-        backgroundColor: light ? "#e6f4ee" : accent ? gold : green,
+        backgroundColor: light
+          ? "#e6f4ee"
+          : accent
+            ? dark
+              ? "#87541e"
+              : gold
+            : green,
         borderRadius: 12,
         paddingHorizontal: 17,
         minHeight: 47,
@@ -79,6 +99,7 @@ export function Btn({ on, title, icon, light, accent, disabled }) {
   );
 }
 export function Field({ title, value, on, secret, multi, placeholder, mail }) {
+  const { dark } = usePrefs();
   return (
     <View style={{ gap: 6 }}>
       <T b size={14}>
@@ -98,10 +119,10 @@ export function Field({ title, value, on, secret, multi, placeholder, mail }) {
           padding: 13,
           borderWidth: 1,
           borderColor: "#cbdcd7",
-          backgroundColor: "#fafcfb",
+          backgroundColor: dark ? "#143431" : "#fafcfb",
           borderRadius: 10,
           fontSize: 16,
-          color: ink,
+          color: dark ? "white" : ink,
           minHeight: multi ? 100 : 48,
           textAlignVertical: multi ? "top" : "center",
         }}

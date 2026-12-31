@@ -1,5 +1,7 @@
+import { View, usePrefs } from "./settings";
+import { roles, deadline } from "../workflow";
 import React, { useState, useEffect } from "react";
-import { View, Image, useWindowDimensions } from "react-native";
+import { Image, useWindowDimensions } from "react-native";
 import { useApp, refNo } from "./session";
 import {
   T,
@@ -23,7 +25,11 @@ export function Home(props) {
   const { small, open } = props,
     { user, agent, cases } = useApp();
   const mobile = useWindowDimensions().width < 580;
-  const live = cases.filter((c) => !["Validé", "Refusé"].includes(c.status));
+  const live = cases.filter(
+    (c) => !["Validé", "Refusé", "Confirmé"].includes(c.status),
+  );
+  const national = user?.role === "national";
+  const late = live.filter((c) => deadline(c).late).length;
   return (
     <>
       <View
@@ -31,7 +37,7 @@ export function Home(props) {
           borderRadius: 24,
           overflow: "hidden",
           backgroundColor: "#064c43",
-          minHeight: mobile ? 277 : 260,
+          minHeight: mobile ? 239 : 276,
           justifyContent: mobile ? "flex-start" : "center",
         }}
       >
@@ -43,19 +49,19 @@ export function Home(props) {
             right: 0,
             bottom: 0,
             width: mobile ? "100%" : "59%",
-            height: mobile ? 122 : "100%",
+            height: mobile ? 104 : "100%",
           }}
         />
         <View
           style={{
             gap: mobile ? 8 : 14,
             padding: mobile ? 19 : 32,
-            paddingBottom: mobile ? 112 : 32,
+            paddingBottom: mobile ? 94 : 32,
             width: mobile ? "100%" : "58%",
           }}
         >
           <T size={12} b color={gold} style={{ letterSpacing: 2 }}>
-            {agent ? user.role.toUpperCase() : "PORTAIL CITOYEN"} / DÉMO
+            {agent ? roles[user.role].toUpperCase() : "PORTAIL CITOYEN"} / DÉMO
           </T>
           <T
             size={mobile ? 26 : small ? 32 : 41}
@@ -64,16 +70,22 @@ export function Home(props) {
             style={{ lineHeight: mobile ? 29 : 46, letterSpacing: -1 }}
           >
             {user
-              ? "Bonjour, " +
-                (user.region
-                  ? places[user.region].name
-                  : user.name.split(" ")[0])
+              ? national
+                ? "Vue nationale"
+                : "Bonjour, " +
+                  (user.region
+                    ? places[user.region].name
+                    : user.name.split(" ")[0])
               : "Ma ville, mes services."}
           </T>
           <T size={mobile ? 14 : 16} color="#d6ebe4">
             {user
-              ? live.length +
-                " dossier(s) en attente de traitement ou de réponse."
+              ? national
+                ? "Suivez les délais dans les douze régions."
+                : live.length +
+                  " dossier(s) en attente · " +
+                  late +
+                  " hors délai"
               : "Explorez le Maroc et suivez vos démarches."}
           </T>
           <View style={row}>
@@ -81,16 +93,68 @@ export function Home(props) {
               accent
               title={
                 agent
-                  ? "Traiter les dossiers"
+                  ? national
+                    ? "Indicateurs régionaux"
+                    : "Traiter les dossiers"
                   : user
                     ? "Mes dossiers"
                     : "Explorer les services"
               }
               icon="arrow-right"
-              on={() => open(user ? "Suivi" : "Services")}
+              on={() =>
+                open(national ? "Pilotage" : user ? "Suivi" : "Services")
+              }
             />
           </View>
         </View>
+      </View>
+      <View style={{ ...row, alignItems: "stretch", gap: 8 }}>
+        {(agent
+          ? [
+              ["Pilotage", "activity", "Délais"],
+              ["Projets", "layers", "Projets"],
+              ["Exercice", "shield", "Exercice"],
+            ]
+          : [
+              ["Carte", "map-pin", "Signaler"],
+              ["Demande", "calendar", "Rendez-vous"],
+              ["Guide", "message-circle", "Assistant"],
+            ]
+        ).map(([name, icon, text], i) => (
+          <Tap
+            key={name}
+            on={() =>
+              open(
+                name,
+                name === "Carte"
+                  ? { request: 2 }
+                  : name === "Demande"
+                    ? { kind: 6 }
+                    : {},
+              )
+            }
+            style={{
+              ...card,
+              alignItems: "center",
+              padding: 11,
+              flex: 1,
+              gap: 8,
+            }}
+          >
+            <View
+              style={{
+                padding: 10,
+                borderRadius: 24,
+                backgroundColor: ["#e2f3eb", "#fcead1", "#e3ecfa"][i],
+              }}
+            >
+              <I n={icon} c={["#076653", "#98551c", "#355991"][i]} />
+            </View>
+            <T b size={13} style={{ textAlign: "center" }}>
+              {text}
+            </T>
+          </Tap>
+        ))}
       </View>
       <Tap
         on={() => open("Carte")}
@@ -104,11 +168,12 @@ export function Home(props) {
             Explorer le Maroc
           </T>
           <T color={grey} size={13}>
-            12 régions · 1 503 communes · 3D
+            Plan 3D · Satellite 2018 et 2024
           </T>
         </View>
         <I n="arrow-right" />
       </Tap>
+      <Heading title={agent ? "Mon espace de travail" : "Mes espaces"} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         {[
           [
@@ -159,8 +224,20 @@ export function Home(props) {
         </T>
         <I n="chevron-right" c="#96501f" />
       </Tap>
+      {!agent && (
+        <Btn
+          light
+          icon="shield"
+          title="Exercice de coordination"
+          on={() => open("Exercice")}
+        />
+      )}
       {agent ? (
-        <Cases {...props} compact />
+        national ? (
+          <Btn title="Tableau national" on={() => open("Pilotage")} />
+        ) : (
+          <Cases {...props} compact />
+        )
       ) : (
         <>
           <Catalogue {...props} compact />

@@ -1,3 +1,6 @@
+import { View, usePrefs } from "./src/settings";
+import { Options, Inbox, Exercise } from "./src/hub";
+import { SettingsProvider } from "./src/settings";
 import { Guide, Wallet } from "./src/guide";
 import { Board, Rural, Operations } from "./src/territory";
 import { Atlas } from "./src/atlas";
@@ -6,7 +9,6 @@ import { Cases, Detail, Form } from "./src/dossiers";
 import { Login, Account } from "./src/account";
 import React, { useState, useEffect, useRef } from "react";
 import {
-  View,
   ScrollView,
   useWindowDimensions,
   ActivityIndicator,
@@ -22,6 +24,9 @@ const Stack = createNativeStackNavigator();
 import { Context, useApp } from "./src/session";
 const pages = {
   Accueil: Home,
+  Réglages: Options,
+  Notifications: Inbox,
+  Exercice: Exercise,
   Guide,
   Portefeuille: Wallet,
   Projets: Board,
@@ -36,6 +41,14 @@ const pages = {
   Connexion: Login,
 };
 export default function App() {
+  return (
+    <SettingsProvider>
+      <Root />
+    </SettingsProvider>
+  );
+}
+function Root() {
+  const { dark } = usePrefs();
   const [state, set] = useState({ cases: [], slots: [] }),
     [error, fail] = useState(""),
     [busy, lock] = useState(false),
@@ -85,11 +98,14 @@ export default function App() {
           <NavigationContainer
             theme={{
               ...DefaultTheme,
-              colors: { ...DefaultTheme.colors, background: "#f5f8f6" },
+              colors: {
+                ...DefaultTheme.colors,
+                background: dark ? "#091e1c" : "#f7f8f3",
+              },
             }}
           >
             <Stack.Navigator
-              screenOptions={{ headerShown: false, animation: "none" }}
+              screenOptions={{ headerShown: false, animation: "fade" }}
             >
               {Object.keys(pages).map((name) => (
                 <Stack.Screen key={name} name={name} component={Screen} />
@@ -103,6 +119,7 @@ export default function App() {
 }
 function Screen({ navigation: nav, route }) {
   const { user, error, fail, busy, agent, run, refresh, token } = useApp();
+  const { dark, lang } = usePrefs();
   const width = useWindowDimensions().width,
     small = width < 900;
   useEffect(
@@ -138,6 +155,8 @@ function Screen({ navigation: nav, route }) {
     if (
       !user &&
       ![
+        "Réglages",
+        "Exercice",
         "Services",
         "Carte",
         "Accueil",
@@ -157,6 +176,7 @@ function Screen({ navigation: nav, route }) {
     ["Suivi", "folder"],
     ["Compte", "user"],
   ];
+  if (lang === 1) links.reverse();
   const menu = links.map(([name, icon]) => (
     <Tap
       key={name}
@@ -190,7 +210,9 @@ function Screen({ navigation: nav, route }) {
     paddingHorizontal: small ? 17 : 32,
   };
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: dark ? "#091e1c" : "#f7f8f3" }}
+    >
       <View
         style={{
           backgroundColor: "white",
@@ -224,16 +246,34 @@ function Screen({ navigation: nav, route }) {
             </T>
           </Tap>
           {!small && <View style={row}>{menu}</View>}
-          {user ? (
+          <View style={{ ...row, gap: 5 }}>
+            {user && (
+              <Tap
+                label="Notifications"
+                style={{ padding: 7 }}
+                on={() => open("Notifications")}
+              >
+                <I n="bell" s={19} />
+              </Tap>
+            )}
             <Tap
-              on={() => open("Compte")}
-              style={{ ...iconBox, backgroundColor: "#ffedcc" }}
+              label="Réglages"
+              style={{ padding: 7 }}
+              on={() => open("Réglages")}
             >
-              <T b>{user.name.slice(0, 2).toUpperCase()}</T>
+              <I n="sliders" s={19} />
             </Tap>
-          ) : (
-            <Btn title="Connexion" icon="log-in" on={() => go("Connexion")} />
-          )}
+            {user ? (
+              <Tap
+                on={() => open("Compte")}
+                style={{ ...iconBox, backgroundColor: "#ffedcc" }}
+              >
+                <T b>{user.name.slice(0, 2).toUpperCase()}</T>
+              </Tap>
+            ) : (
+              <Btn title="Connexion" icon="log-in" on={() => go("Connexion")} />
+            )}
+          </View>
         </View>
       </View>
       {user?.local && (
@@ -300,7 +340,14 @@ function Screen({ navigation: nav, route }) {
           )}
           {!user &&
           narrow &&
-          !["Connexion", "Rural", "Guide", "Projets"].includes(active) ? (
+          ![
+            "Réglages",
+            "Exercice",
+            "Connexion",
+            "Rural",
+            "Guide",
+            "Projets",
+          ].includes(active) ? (
             <Btn title="Se connecter" on={() => go("Connexion")} />
           ) : (
             <Body

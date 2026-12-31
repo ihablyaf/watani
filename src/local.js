@@ -7,6 +7,9 @@ import {
   checkNew,
   checkNote,
   nextSteps,
+  summary,
+  roles,
+  photoOK,
 } from "../workflow";
 import places from "../data/places.json";
 import villages from "../data/villages.json";
@@ -23,7 +26,7 @@ export async function simulate(path, token, body) {
         ? "Salma Amrani"
         : role === "agent"
           ? "Yassine Idrissi"
-          : "Équipe " + places[region].name,
+          : roles[role] + (region ? " · " + places[region].name : ""),
     email: "Données enregistrées sur cet appareil",
   };
   const cases = JSON.parse((await AsyncStorage.getItem(key)) || "[]");
@@ -41,6 +44,7 @@ export async function simulate(path, token, body) {
     return {
       user,
       slots,
+      stats: role === "national" ? summary(cases) : undefined,
       board: visibleBoard(board, user),
       cases: cases.filter((c) => canRead(user, c)),
     };
@@ -67,14 +71,18 @@ export async function simulate(path, token, body) {
   const c = cases.find((c) => c.id === Number(path.split("/")[1]));
   if (!c || !nextSteps(user, c).includes(body.status))
     throw Error("Action indisponible.");
+  if (!photoOK(body.photo) || (body.photo && body.status !== "À contrôler"))
+    throw Error("Photo invalide.");
   if (!checkNote(body.status, body.note))
     throw Error("Ajoutez une réponse de 3 à 800 caractères.");
   c.status = body.status;
   c.history.push({
     role,
     status: c.status,
+    photo: body.photo || null,
     note:
       body.note.trim() ||
+      (c.status === "Confirmé" ? "Résolution confirmée" : "") ||
       (body.status === "Intervention"
         ? "Intervention démarrée"
         : "Examen du dossier"),

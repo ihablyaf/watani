@@ -36,6 +36,8 @@ export function initialBoard() {
     budget: 350000 + i * 80000,
     spent: 0,
     progress: 0,
+    owner: "Commune pilote",
+    due: null,
     voters: [],
     events: [],
     closed: false,
@@ -76,7 +78,20 @@ export function changeBoard(board, user, input, places) {
       (!Number.isSafeInteger(budget) || budget < 1 || budget > 1e12)
     )
       return "Indiquez un budget entier positif en dirhams.";
+    if (
+      type === "Projet" &&
+      input.due &&
+      (typeof input.due !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(input.due) ||
+        !Number.isFinite(Date.parse(input.due)) ||
+        new Date(input.due).toISOString().slice(0, 10) !== input.due)
+    )
+      return "Date de livraison invalide.";
+    if (type === "Projet" && input.owner && !valid(input.owner, 2, 80))
+      return "Indiquez un responsable de 2 à 80 caractères.";
     board.unshift({
+      owner: type === "Projet" ? input.owner || "Commune pilote" : null,
+      due: type === "Projet" ? input.due || null : null,
       id: Math.max(0, ...board.map((i) => i.id)) + 1,
       area,
       title: title.trim(),

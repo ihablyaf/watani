@@ -1,7 +1,60 @@
 // Règles communes au serveur, à l'interface et au simulateur embarqué.
 export const technical = [2, 8, 12, 14];
+export const pilot = "07.351.01.0";
+export const scopes = {
+  province: pilot.slice(0, 6),
+  commune: pilot,
+  chef: pilot,
+  national: null,
+};
+export const roles = {
+  national: "Administration nationale",
+  responsable: "Responsable régional",
+  province: "Responsable provincial",
+  commune: "Responsable communal",
+  chef: "Chef de service technique",
+  agent: "Agent de coordination",
+  technicien: "Équipe de terrain",
+  citoyen: "Citoyen",
+};
+export function deadline(c, now = Date.now()) {
+  const hours = c.priority === "Prioritaire" ? 12 : 48;
+  const due = c.history.at(-1).at + hours * 3600000;
+  const open = !["Validé", "Refusé", "Confirmé", "À compléter"].includes(
+    c.status,
+  );
+  return { due, hours, late: open && now >= due, open };
+}
+export function summary(cases) {
+  const regions = {};
+  for (const c of cases) {
+    const k = c.area?.slice(0, 2) || "Autres";
+    const group = (regions[k] ??= { count: 0, late: 0, done: 0 });
+    group.count++;
+    if (deadline(c).late) group.late++;
+    if (["Confirmé", "Validé"].includes(c.status)) group.done++;
+  }
+  return regions;
+}
+export function photoOK(photo) {
+  return (
+    photo == null ||
+    (typeof photo === "string" &&
+      photo.length <= 180000 &&
+      /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(photo))
+  );
+}
 export function canRead(user, c) {
   if (user.role === "citoyen") return c.uid === user.id;
+  if (user.role === "national") return false;
+  if (user.role === "province")
+    return !!user.region && c.area?.startsWith(user.region + ".");
+  if (user.role === "commune" || user.role === "chef")
+    return (
+      !!user.region &&
+      c.area === user.region &&
+      (user.role !== "chef" || technical.includes(c.kind))
+    );
   if (user.role === "responsable")
     return !!user.region && !!c.area?.startsWith(user.region + ".");
   if (user.role === "agent") return true;
@@ -15,6 +68,13 @@ export function canRead(user, c) {
 }
 export function nextSteps(user, c) {
   if (!canRead(user, c)) return [];
+  if (
+    user.role === "citoyen" &&
+    c.status === "Validé" &&
+    technical.includes(c.kind)
+  )
+    return ["Confirmé", "Réouvert"];
+  if (c.status === "Réouvert" && user.role !== "citoyen") return ["En cours"];
   if (user.role === "citoyen")
     return c.status === "À compléter" ? ["Déposé"] : [];
   if (user.role === "technicien")
@@ -50,11 +110,17 @@ export function availableSlots(cases) {
   return result;
 }
 export function checkNew(body, places, villages) {
+  if (!photoOK(body.photo)) return "Image JPEG invalide ou trop volumineuse.";
+  if (
+    body.priority != null &&
+    !["Normale", "Prioritaire"].includes(body.priority)
+  )
+    return "Priorité inconnue.";
   const { kind, place, details, area, village } = body;
   if (
     !Number.isInteger(kind) ||
     kind < 0 ||
-    kind >= 16 ||
+    kind >= 21 ||
     typeof place !== "string" ||
     place.trim().length < 2 ||
     place.trim().length > 120 ||
@@ -77,10 +143,13 @@ export function checkNote(status, note) {
   return (
     typeof note === "string" &&
     note.trim().length <= 800 &&
-    (["En cours", "Intervention"].includes(status) || note.trim().length >= 3)
+    (["En cours", "Intervention", "Confirmé"].includes(status) ||
+      note.trim().length >= 3)
   );
 }
 export const statusList = [
+  "Confirmé",
+  "Réouvert",
   "Déposé",
   "En cours",
   "À compléter",
@@ -91,6 +160,8 @@ export const statusList = [
   "Refusé",
 ];
 export const labels = {
+  Confirmé: "Confirmer la résolution",
+  Réouvert: "Rouvrir le dossier",
   Déposé: "Envoyer le complément",
   "En cours": "Prendre en charge",
   "À compléter": "Demander un complément",

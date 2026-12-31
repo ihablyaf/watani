@@ -1,5 +1,8 @@
+import { View, usePrefs } from "./settings";
+import { Samples, Receipt } from "./evidence";
+import { arabic, train } from "./intent";
 import React, { useState, useEffect } from "react";
-import { View, Platform, AppState, Linking } from "react-native";
+import { Platform, AppState, Linking } from "react-native";
 import * as Speech from "expo-speech";
 import * as Auth from "expo-local-authentication";
 import * as Print from "expo-print";
@@ -38,6 +41,11 @@ const lexicon = [
   "bénévole volontariat solidarité تطوع تضامن",
   "électricité électrique panne courant الكهرباء التيار",
   "construction permis urbanisme travaux التعمير البناء",
+  "tramway train bus abonnement بطاقة النقل الترام",
+  "monument visite musée tourism زيارة متحف",
+  "association salle club جمعية قاعة",
+  "paiement facture amende دفع أداء فاتورة",
+  "appointment consultation clinique موعد مستشفى",
 ];
 const tokens = (s) =>
   s
@@ -64,17 +72,25 @@ const tokens = (s) =>
 const docs = services.map(
   (s, i) => new Set(tokens(s[0] + " " + s[2] + " " + lexicon[i])),
 );
+const predict = train(docs, tokens);
 function find(q) {
+  const scores = predict(q);
   const words = new Set(tokens(q));
   return docs
     .map((doc, i) => ({
       i,
-      score: [...words].reduce(
-        (sum, w) =>
-          sum +
-          (doc.has(w) ? Math.log(17 / docs.filter((d) => d.has(w)).length) : 0),
-        0,
-      ),
+      score:
+        (scores[i] >= 0.12 ? scores[i] * 6 : 0) +
+        [...words].reduce(
+          (sum, w) =>
+            sum +
+            (doc.has(w)
+              ? Math.log(
+                  (docs.length + 1) / docs.filter((d) => d.has(w)).length,
+                )
+              : 0),
+          0,
+        ),
     }))
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
@@ -95,8 +111,8 @@ export function Guide({ open }) {
     <>
       <Heading title="Guide WATANI" />
       <T color={grey}>
-        Recherche locale par mots-clés pondérés en français et en arabe, avec
-        des expressions en darija. Utilisez le micro de votre clavier pour
+        Orientation locale en français, arabe, darija et anglais. Les
+        suggestions sont à vérifier. Utilisez le micro de votre clavier pour
         dicter.
       </T>
       <Field
@@ -135,14 +151,41 @@ export function Guide({ open }) {
             "Champ à préparer. " +
             s[3];
         const pending = cases.filter(
-          (c) => c.kind === i && !["Validé", "Refusé"].includes(c.status),
+          (c) =>
+            c.kind === i &&
+            !["Validé", "Refusé", "Confirmé"].includes(c.status),
         );
         return (
           <View style={card} key={i}>
             <T b size={20}>
               {s[2]}
             </T>
+            <T
+              color={green}
+              b
+              style={{ writingDirection: "rtl", textAlign: "right" }}
+            >
+              {arabic[i]}
+            </T>
             <T>{s[5]}</T>
+            <Btn
+              light
+              title="استمع بالعربية"
+              icon="volume-2"
+              on={async () => {
+                await Speech.stop();
+                Speech.speak(
+                  arabic[i] +
+                    (technical.includes(i)
+                      ? "، اختر الجماعة على الخريطة وحدد المكان"
+                      : "، افتح الطلب وأدخل المعلومات التجريبية"),
+                  {
+                    language: "ar-MA",
+                    onError: () => say("Voix arabe indisponible."),
+                  },
+                );
+              }}
+            />
             <T b color={green}>
               {s[3]}
             </T>
@@ -282,6 +325,7 @@ export function Wallet({ open }) {
         <T color="white">{user.email}</T>
         <T color={gold}>Sans valeur administrative</T>
       </View>
+      <Samples />
       <View style={card}>
         <T size={19} b>
           Mes échéances
@@ -350,6 +394,7 @@ export function Wallet({ open }) {
           <T>
             {c.status} {c.slot || ""}
           </T>
+          {!!c.receipt && <Receipt code={c.receipt} />}
           <Btn
             title="Imprimer le récépissé"
             light

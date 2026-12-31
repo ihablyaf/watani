@@ -4,13 +4,13 @@ Ce plan est une proposition pour sept personnes à faire valider par l’enseign
 
 | Lot | Base à étudier | Prochaine livraison | Comment la vérifier |
 | --- | --- | --- | --- |
-| 1 · Identité | session, connexion, portefeuille et impression | Échéances avec notifications locales facultatives, export et suppression | Activer puis révoquer les rappels et vérifier qu’aucune donnée n’apparaît sur le compte suivant |
+| 1 · Identité | session, connexion, portefeuille, QR et impression | Échéances avec notifications locales facultatives, export et suppression | Activer puis révoquer les rappels et vérifier qu’aucune donnée n’apparaît sur le compte suivant |
 | 2 · Carte | géométrie, terrain, polygones, rues et GPS | Contrôler les limites avec une source de référence et mesurer la précision sur le terrain | Comparer des positions de part et d’autre de chaque limite du territoire pilote |
-| 3 · Démarches | 16 formulaires, créneaux et journal | Pièces jointes fictives, dépôt idempotent et annulation de créneau | Simuler une reprise réseau sans doublon et une modification simultanée |
-| 4 · Interventions | agents, responsables et équipes régionales | Affectation à un service communal, échéance et preuve de résolution | Vérifier le refus hors périmètre, l’escalade, la reprise et la clôture |
-| 5 · Monde rural | distances moyennes et scénarios | Calculer des trajets sur un réseau routier vérifié | Comparer l’estimation aux temps observés avec une commune partenaire |
+| 3 · Démarches | 21 formulaires, créneaux et journal | Reprise des photos hors ligne, dépôt idempotent et annulation de créneau | Simuler une reprise réseau sans doublon et une modification simultanée |
+| 4 · Interventions | agents, responsables et équipes régionales | Routage par équipe communale et relance en arrière-plan | Vérifier le refus hors périmètre, l’escalade, la reprise et la clôture |
+| 5 · Monde rural | distances moyennes et comparaison des investissements | Calculer des trajets sur un réseau routier vérifié | Comparer l’estimation aux temps observés avec une commune partenaire |
 | 6 · Langues et participation | guide local, synthèse vocale, avis et soutien | Interface arabe de droite à gauche, amazighe, puis recherche conversationnelle évaluée | Mesurer les erreurs sur une liste de requêtes anonymes validée par des locuteurs |
-| 7 · Pilotage | budgets fictifs, compteurs et suivi de délai | Indicateurs agrégés, journal d’audit et export des données non nominatives | Rapprocher chaque total des dossiers sources et tester les permissions |
+| 7 · Pilotage | budgets fictifs, compteurs et suivi de délai | Export des indicateurs agrégés, journal d’audit et export des données non nominatives | Rapprocher chaque total des dossiers sources et tester les permissions |
 
 ## Avant un pilote communal
 

@@ -77,7 +77,7 @@ test("Créneau unique et libération après refus", async () => {
 });
 test("Validation et révocation de la session", async () => {
   const a = await login("salma");
-  await call("cases", a, { ...item, kind: 16 }, 400);
+  await call("cases", a, { ...item, kind: 21 }, 400);
   await call("logout", a, {});
   await call("state", a, undefined, 401);
 });
@@ -207,6 +207,84 @@ test("L’agence régionale ne voit que son territoire", async () => {
   assert.ok(
     (await call("state", await login("terrain07"))).cases.some(
       (c) => c.id === id,
+    ),
+  );
+});
+import { deadline, pilot } from "../workflow.js";
+test("Pilote communal, preuves, reprise citoyenne et bilan agrégé", async () => {
+  const citizen = await login("salma"),
+    province = await login("province"),
+    commune = await login("commune"),
+    chief = await login("chef"),
+    technician = await login("terrain07"),
+    national = await login("national");
+  const row = { ...item, kind: 2, area: pilot, priority: "Prioritaire" };
+  await call(
+    "cases",
+    citizen,
+    { ...row, photo: "data:text/html;base64,abc" },
+    400,
+  );
+  const foreign = await call(
+    "cases",
+    citizen,
+    { ...row, area: "01.511.01.0" },
+    201,
+  );
+  await call("cases/" + foreign.id, province, { status: "En cours" }, 404);
+  await call("cases/" + foreign.id, commune, { status: "En cours" }, 404);
+  const { id } = await call("cases", citizen, row, 201);
+  const path = "cases/" + id;
+  const getCase = async (token) =>
+    (await call("state", token)).cases.find((x) => x.id === id);
+  const c = await getCase(citizen);
+  assert.equal(deadline(c, c.history[0].at + 12 * 3600000).late, true);
+  assert.equal((await getCase(chief)).receipt, undefined);
+
+  assert.deepEqual(await call("verify", province, { code: c.receipt }), {
+    id,
+    status: "Déposé",
+  });
+  await call("verify", province, { code: "x" }, 400);
+  await call(path, national, { status: "En cours" }, 404);
+  await call(path, commune, { status: "En cours" });
+  await call(path, chief, { status: "Affecté", note: "Éclairage" });
+  await call(path, technician, { status: "Intervention" });
+  await call(path, technician, {
+    status: "À contrôler",
+    note: "Lampadaire changé",
+  });
+  await call(path, province, { status: "Validé", note: "Contrôle effectué" });
+  await call(path, citizen, { status: "Réouvert", note: "Toujours éteint" });
+  await call(path, chief, { status: "En cours" });
+  await call(path, chief, { status: "Affecté", note: "Reprise" });
+  await call(path, technician, { status: "Intervention" });
+  await call(path, technician, { status: "À contrôler", note: "Révisé" });
+  await call(path, commune, { status: "Validé", note: "Terminé" });
+  await call(path, citizen, { status: "Confirmé" });
+  assert.equal((await getCase(citizen)).status, "Confirmé");
+  const dashboard = await call("state", national);
+  assert.deepEqual(dashboard.cases, []);
+  assert.ok(dashboard.stats["07"].done > 0);
+});
+test("Catalogue des 21 démarches et calendrier des projets", async () => {
+  const token = await login("salma");
+  await call("cases", token, { ...item, kind: 20 }, 201);
+  const boss = await login("agent");
+  const project = {
+    action: "publish",
+    area: pilot,
+    type: "Projet",
+    budget: 30100,
+    title: "Rénovation",
+    owner: "Commune",
+    note: "Nouvelle façade",
+  };
+  await call("board", boss, { ...project, due: "2027-02-31" }, 400);
+  await call("board", boss, { ...project, due: "2027-02-23" });
+  assert.ok(
+    (await call("state", token)).board.some(
+      (x) => x.owner === "Commune" && x.due === "2027-02-23",
     ),
   );
 });

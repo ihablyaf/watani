@@ -1,13 +1,15 @@
-# WATANI 0.3 • Rapport de tests
+# WATANI 0.4 • Rapport de tests
 
 La vérification porte sur le prototype local et utilise uniquement des données fictives. Les tests REST créent une base SQLite en mémoire, indépendante des dossiers de démonstration.
 
 ## Tests automatisés de l’API et des données
 
-Les neuf tests sont passés avec la commande `npm test` depuis la racine du projet.
+Les onze tests sont passés avec la commande `npm test` depuis la racine du projet.
 
 | Essai | Résultat observé |
 | --- | --- |
+| Périmètres, confirmation et reprise | Les comptes pilotes refusent un dossier d’une autre région. Une demande technique rouverte a été validée puis confirmée. Le compte national reçoit des totaux sans dossier. |
+| Extension du catalogue et des projets | Le 21e service est accepté, le suivant est refusé. Une date de livraison impossible est rejetée. |
 | Identité | La lecture sans session et le mot de passe erroné ont été refusés. |
 | Dossiers | Un autre citoyen ne voit pas le dossier. Une réponse à la demande de complément conserve la référence. La clôture bloque les transitions suivantes. |
 | Rendez-vous | Le second dépôt au même horaire a été refusé. Le refus du premier dossier a libéré le créneau. |
@@ -51,3 +53,16 @@ Le test en ligne `python tools/carte.py` vérifie le chargement du plan national
 ## Plan 0.3.2 en vue mobile Web
 
 Vérification visuelle du sens de lecture et des lettres liées sur le plan national, à [Marrakech](web/marrakech-rtl.png) et dans les noms de rues à [Rabat](web/rabat-rtl.png). Contrôle de la couche Nuit à l’échelle nationale. Le test tools/carte.py contrôle aussi le chargement du module de rendu bidirectionnel dans la carte embarquée.
+
+## Version 0.4 en vue mobile Web
+
+- `python tools/recus.py` démarre un serveur éphémère avec une base en mémoire. Le citoyen connecté dépose un signalement prioritaire avec l’illustration de test, affiche le QR puis vérifie le code copié depuis le portefeuille. Aucun scan physique testé.
+- `python tools/carte.py` vérifie les étiquettes arabes, le passage vers une région et la pose d’un repère. `python tools/parcours.py` vérifie le suivi partagé en simulation.
+- Le contrôle visuel dans Edge à 390 × 850 a porté sur l’accueil clair et sombre, la mesure à vol d’oiseau, les mosaïques de 2018 et 2024 à Marrakech et l’accès au comparateur rural. Les captures se trouvent dans le dossier web/v04.
+- Les projections nationales sont indicatives. La navigation multilingue est partielle. Le routage externe, les voix, la caméra et la localisation restent à évaluer sur téléphone réel. Tester séparément les petites tailles d’écran, la reprise réseau et la mémoire avec de nombreuses photos.
+
+## APK 0.4.0 sur émulateur Android
+
+Mise à jour réussie sur Android API 37, x86_64, en conservant le profil citoyen et un dossier de la simulation locale. Au démarrage à froid, l’interface système de l’émulateur a demandé de patienter. Après reprise, vérification de l’accueil, de la suggestion « تسرب الماء » vers le service Eau, des noms en arabe sur le plan national et de la vue Satellite 2024. Le premier affichage complet des tuiles a pris plusieurs secondes. [Captures Android](android/v04).
+
+La photo et le contrôle d’un reçu ont été testés sur le Web. Il reste à les vérifier sur Android avec un téléphone physique, ainsi que la biométrie et le GPS. Aucun essai iOS.

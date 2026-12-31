@@ -6,6 +6,10 @@ import places from "../data/places.json" with { type: "json" };
 import villages from "../data/villages.json" with { type: "json" };
 import {
   nextSteps,
+  scopes,
+  roles,
+  summary,
+  photoOK,
   canRead,
   availableSlots,
   checkNew,
@@ -29,6 +33,10 @@ export function createApi(file = "watani.sqlite") {
     CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,cid INTEGER REFERENCES cases(id),actor INTEGER,status TEXT,note TEXT,at INTEGER);
   `);
   for (const [table, column] of [
+    ["cases", "priority"],
+    ["cases", "photo"],
+    ["events", "photo"],
+    ["cases", "receipt"],
     ["cases", "area"],
     ["cases", "village"],
     ["users", "region"],
@@ -69,10 +77,17 @@ export function createApi(file = "watani.sqlite") {
       db.prepare("UPDATE users SET region=? WHERE email=?").run(region, email);
     }
   }
-  function record(cid, actor, status, note) {
+  for (const [role, scope] of Object.entries(scopes)) {
+    const email = role + "@watani.test";
+    if (!db.prepare("SELECT id FROM users WHERE email=?").get(email)) {
+      add(roles[role], email, "Watani26!", role);
+      db.prepare("UPDATE users SET region=? WHERE email=?").run(scope, email);
+    }
+  }
+  function record(cid, actor, status, note, photo = null) {
     db.prepare(
-      "INSERT INTO events(cid,actor,status,note,at) VALUES(?,?,?,?,?)",
-    ).run(cid, actor, status, note, Date.now());
+      "INSERT INTO events(cid,actor,status,note,at,photo) VALUES(?,?,?,?,?,?)",
+    ).run(cid, actor, status, note, Date.now(), photo);
   }
   function transaction(fn) {
     db.exec("BEGIN IMMEDIATE");
@@ -84,7 +99,7 @@ export function createApi(file = "watani.sqlite") {
       throw e;
     }
   }
-  app.use(express.json({ limit: "12kb" }));
+  app.use(express.json({ limit: "205kb" }));
   app.post("/api/login", (req, res) => {
     const { name, email, password } = req.body || {};
     const address = clean(email).toLowerCase();
@@ -153,18 +168,45 @@ export function createApi(file = "watani.sqlite") {
     );
     res.json({ ok: true });
   });
+  app.post("/api/verify", (req, res) => {
+    const code = req.body?.code;
+    if (typeof code !== "string" || !/^[a-f0-9]{48}$/.test(code))
+      return reject(res, "Code invalide.");
+    const item = db
+      .prepare("SELECT id,status FROM cases WHERE receipt=?")
+      .get(code);
+    if (!item) return reject(res, "Reçu inconnu.", 404);
+    res.json(item);
+  });
   app.get("/api/state", (req, res) => {
     const user = req.user;
+    if (user.role === "national") {
+      const rows = db
+        .prepare(
+          "SELECT c.id,c.area,c.status,c.priority,max(e.at) at FROM cases c JOIN events e ON c.id=e.cid GROUP BY c.id",
+        )
+        .all();
+      return res.json({
+        user,
+        cases: [],
+        slots: [],
+        board: visibleBoard(board(), user),
+        stats: summary(rows.map((c) => ({ ...c, history: [{ at: c.at }] }))),
+      });
+    }
     const cases = db
       .prepare(
-        "SELECT c.*,u.name FROM cases c JOIN users u ON u.id=c.uid WHERE c.uid=? OR ?=1 OR (substr(c.area,1,2)=?) ORDER BY c.id DESC",
+        "SELECT c.*,u.name FROM cases c JOIN users u ON u.id=c.uid WHERE c.uid=? OR ?=1 OR (substr(c.area,1,length(?))=?) ORDER BY c.id DESC",
       )
-      .all(user.id, Number(user.role === "agent"), user.region)
+      .all(user.id, Number(user.role === "agent"), user.region, user.region)
       .filter((c) => canRead(user, c));
     const history = db.prepare(
-      "SELECT e.status,e.note,e.at,u.role FROM events e JOIN users u ON e.actor=u.id WHERE cid=? ORDER BY e.id",
+      "SELECT e.status,e.note,e.at,e.photo,u.role FROM events e JOIN users u ON e.actor=u.id WHERE cid=? ORDER BY e.id",
     );
-    for (const c of cases) c.history = history.all(c.id);
+    for (const c of cases) {
+      c.history = history.all(c.id);
+      if (user.role !== "citoyen") delete c.receipt;
+    }
     res.json({
       user,
       cases,
@@ -208,6 +250,14 @@ export function createApi(file = "watani.sqlite") {
             village,
           ).lastInsertRowid,
       );
+      db.prepare(
+        "UPDATE cases SET receipt=?,priority=?,photo=? WHERE id=?",
+      ).run(
+        random(),
+        req.body.priority || "Normale",
+        req.body.photo || null,
+        id,
+      );
       record(id, req.user.id, "Déposé", "Demande enregistrée");
     });
     res.status(201).json({ id });
@@ -219,6 +269,9 @@ export function createApi(file = "watani.sqlite") {
     const { status, note = "" } = req.body || {};
     if (!nextSteps(req.user, c).includes(status))
       return reject(res, "Transition impossible. Actualisez le dossier.", 409);
+    const photo = req.body?.photo;
+    if (!photoOK(photo) || (photo && status !== "À contrôler"))
+      return reject(res, "Justificatif invalide.");
     if (!checkNote(status, note))
       return reject(res, "Ajoutez une réponse de 3 à 800 caractères.");
     transaction(() => {
@@ -228,9 +281,11 @@ export function createApi(file = "watani.sqlite") {
         req.user.id,
         status,
         clean(note) ||
+          (status === "Confirmé" ? "Résolution confirmée" : "") ||
           (status === "Intervention"
             ? "Intervention démarrée"
             : "Examen du dossier"),
+        photo,
       );
     });
     res.json({ id: c.id });

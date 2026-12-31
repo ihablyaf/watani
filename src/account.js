@@ -1,6 +1,8 @@
+import { View, usePrefs } from "./settings";
 import { Workshop } from "./workshop";
+import { Verify } from "./evidence";
 import React, { useState, useEffect } from "react";
-import { View, Image, useWindowDimensions } from "react-native";
+import { Image, useWindowDimensions } from "react-native";
 import { useApp, refNo } from "./session";
 import {
   T,
@@ -105,6 +107,7 @@ export function Account({ nav }) {
         }
         on={() => nav.navigate("Suivi", { filter: "Validé" })}
       />
+      <Verify />
       {user.local && <Workshop nav={nav} />}
       <Btn title="Se déconnecter" on={logout} icon="log-out" />
     </>

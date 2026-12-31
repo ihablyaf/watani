@@ -22,3 +22,10 @@ python tools/context.py
 ## Étiquettes arabes du plan
 
 Les vues Plan et Nuit chargent localement @mapbox/mapbox-gl-rtl-text 0.3.0. Le module ICU gère les formes contextuelles et le sens de lecture dans les libellés mixtes. Les noms sources restent dans leur ordre Unicode logique. Le fichier rtl.json contient le champ js issu de dist/mapbox-gl-rtl-text.js de cette version. Voir [les licences Mapbox et ICU](RTL-LICENSE.md).
+
+## Fonds satellites annuels
+
+Les millésimes 2018 et 2024 sont consultés en ligne pour la zone affichée. Les libellés et contours actuels sont superposés à la mosaïque. Les bâtiments vectoriels actuels sont masqués sur ces deux fonds. [Conditions et attributions des fonds non commerciaux](https://cloudless.eox.at/license-non-commercial) · [Licence CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+- EOxCloudless [https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2018)
+- EOxCloudless [https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2024)

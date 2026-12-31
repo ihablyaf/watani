@@ -1,3 +1,4 @@
+import { View, usePrefs } from "./settings";
 import { streets } from "./street";
 import * as Location from "expo-location";
 import * as Haptics from "expo-haptics";
@@ -8,10 +9,10 @@ import access from "../data/access.json";
 const demo = initialBoard();
 import React, { useMemo, useState, useEffect } from "react";
 import {
-  View,
   useWindowDimensions,
   TextInput,
   Keyboard,
+  Linking,
   ScrollView,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -51,6 +52,7 @@ export function locationText(area, village) {
     .join(" · ");
 }
 export function Atlas({ open, nav, params, small }) {
+  const { dark } = usePrefs();
   const { user, agent, cases, board = demo, run, fail } = useApp(),
     { height } = useWindowDimensions();
   const [area, choose] = useState(params.area || ""),
@@ -59,7 +61,7 @@ export function Atlas({ open, nav, params, small }) {
     [max, limit] = useState(12),
     [saved, star] = useState("");
   const [full, expand] = useState(false),
-    [mode, layer] = useState("Plan"),
+    [mode, layer] = useState(dark ? "Nuit" : "Plan"),
     [pin, mark] = useState(null);
   useEffect(() => {
     if (params.area)
@@ -99,16 +101,23 @@ export function Atlas({ open, nav, params, small }) {
       ),
     [mode, board, cases, mapIds],
   );
+  const year = mode === "Satellite" ? 2024 : mode === "2018" ? 2018 : null;
   const html = useMemo(
     () =>
-      ["Plan", "Nuit"].includes(mode)
+      year || ["Plan", "Nuit"].includes(mode)
         ? streets(
             local && !shapes[area] ? province : area,
             mode === "Nuit",
             pin,
+            year,
           )
-        : mapDocument(mapIds, mode, values, pin),
-    [area, mapIds, mode, values, pin],
+        : mapDocument(
+            mapIds,
+            mode === "Globe NASA" ? "Satellite" : mode,
+            values,
+            pin,
+          ),
+    [area, mapIds, mode, values, pin, year],
   );
   const gps = () =>
     run(async () => {
@@ -127,7 +136,8 @@ export function Atlas({ open, nav, params, small }) {
         );
       pick(k);
       mark({ latitude: coords.latitude, longitude: coords.longitude });
-      if (!["Plan", "Nuit"].includes(mode)) layer("Limites");
+      if (!["Plan", "Nuit", "Satellite", "2018"].includes(mode))
+        layer("Limites");
     });
 
   const q = normalize(query);
@@ -235,7 +245,7 @@ export function Atlas({ open, nav, params, small }) {
               ", " +
               pin.longitude.toFixed(5) +
               " · modifiable dans la demande"
-            : ["Plan", "Nuit"].includes(mode)
+            : ["Plan", "Nuit", "Satellite", "2018"].includes(mode)
               ? "Touchez une rue pour placer le repère de votre demande."
               : mode === "Relief"
                 ? "Touchez la commune pour passer en 2D, puis placez un repère."
@@ -431,7 +441,12 @@ export function Atlas({ open, nav, params, small }) {
             search(v);
             limit(12);
           }}
-          style={{ flex: 1, fontSize: 16, color: ink, paddingVertical: 11 }}
+          style={{
+            flex: 1,
+            fontSize: 16,
+            color: dark ? "white" : ink,
+            paddingVertical: 11,
+          }}
         />
         {!query && (
           <Tap
@@ -483,9 +498,11 @@ export function Atlas({ open, nav, params, small }) {
           <Chips
             items={[
               "Plan",
+              "Satellite",
+              "2018",
               "Nuit",
               "Relief",
-              "Satellite",
+              "Globe NASA",
               "Limites",
               "Population",
               "Projets",
@@ -494,6 +511,27 @@ export function Atlas({ open, nav, params, small }) {
             current={mode}
             choose={layer}
           />
+          {!!year && (
+            <View style={{ gap: 2 }}>
+              <Tap
+                on={() =>
+                  Linking.openURL(
+                    "https://cloudless.eox.at/license-non-commercial",
+                  )
+                }
+              >
+                <T color={green} size={11}>
+                  EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH
+                  (Contains modified Copernicus Sentinel data {year}) · CC
+                  BY-NC-SA 4.0 ↗
+                </T>
+              </Tap>
+              <T size={11} color={grey}>
+                OpenFreeMap © OpenMapTiles © OpenStreetMap · Noms actuels,
+                images annuelles
+              </T>
+            </View>
+          )}
           {["Nuit", "Plan"].includes(mode) && (
             <T size={11} color={grey}>
               En ligne · OpenFreeMap © OpenMapTiles © OpenStreetMap · Zones
@@ -537,6 +575,17 @@ export function Atlas({ open, nav, params, small }) {
                 key={mode + area}
                 html={html}
                 onPick={(k) => {
+                  if (typeof k === "string" && k.startsWith("route:")) {
+                    const [lat, lng] = k.slice(6).split(",").map(Number);
+                    if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180)
+                      Linking.openURL(
+                        "https://www.google.com/maps/dir/?api=1&destination=" +
+                          lat +
+                          "," +
+                          lng,
+                      ).catch(() => fail("Itinéraire indisponible."));
+                    return;
+                  }
                   if (typeof k === "string" && k.startsWith("geo:")) {
                     const [zoom, latitude, longitude] = k
                       .slice(4)

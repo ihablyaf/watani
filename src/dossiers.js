@@ -1,5 +1,9 @@
+import { View, usePrefs } from "./settings";
+import { Attach, Proof } from "./evidence";
+import { technical, deadline } from "../workflow";
+import { Chips } from "./territory";
 import React, { useState, useEffect } from "react";
-import { View, Image, useWindowDimensions } from "react-native";
+import { Image, useWindowDimensions } from "react-native";
 import { useApp, refNo } from "./session";
 import {
   T,
@@ -26,6 +30,8 @@ export function Form({
   home,
 }) {
   const { user, slots, run, refresh, token, busy, agent } = useApp();
+  const [photo, image] = useState(null),
+    [priority, rank] = useState("Normale");
   const [place, p] = useState(point),
     [details, d] = useState(""),
     [slot, s] = useState(""),
@@ -53,6 +59,8 @@ export function Form({
     run(async () => {
       const { id } = await api("cases", token.current, {
         kind,
+        photo,
+        priority,
         place,
         details,
         area,
@@ -113,6 +121,21 @@ export function Form({
         value={details}
         on={d}
       />
+      {technical.includes(kind) && (
+        <>
+          <T b>Priorité proposée</T>
+          <Chips
+            items={["Normale", "Prioritaire"]}
+            current={priority}
+            choose={rank}
+          />
+          <T color={grey} size={13}>
+            Exercice uniquement. Aucune alerte aux secours. Les photos ne sont
+            pas conservées dans les brouillons.
+          </T>
+          <Attach photo={photo} set={image} />
+        </>
+      )}
       <Btn disabled={busy} title="Envoyer la demande" icon="send" on={submit} />
       <Btn
         light
@@ -234,6 +257,11 @@ export function Cases({ compact, open, params, small }) {
                 {locationText(c.area, c.village)}
               </T>
             )}
+            {deadline(c).late && (
+              <T color="#a33d1b" b>
+                Délai dépassé
+              </T>
+            )}
             {small && <Badge value={c.status} />}
           </View>
           {!small && <Badge value={c.status} />}
@@ -246,12 +274,19 @@ export function Cases({ compact, open, params, small }) {
 export function Detail({ params: { id }, open }) {
   const { cases, run, refresh, agent, token, busy, user } = useApp(),
     [note, setNote] = useState("");
+  const [photo, image] = useState(null);
   const c = cases.find((x) => x.id === id);
   if (!c) return <T>Dossier inaccessible.</T>;
   const actions = nextSteps(user, c);
   const act = (status) =>
     run(async () => {
-      await api("cases/" + id, token.current, { status, note }, "PATCH");
+      await api(
+        "cases/" + id,
+        token.current,
+        { status, note, photo: status === "À contrôler" ? photo : null },
+        "PATCH",
+      );
+      image(null);
       setNote("");
       await refresh();
     });
@@ -274,6 +309,23 @@ export function Detail({ params: { id }, open }) {
         <T b>{c.place}</T>
         {!!c.slot && <T>{c.slot}</T>}
         <T>{c.details}</T>
+        <Proof photo={c.photo} />
+        {deadline(c).open && (
+          <T b color={deadline(c).late ? "#a33d1b" : green}>
+            {c.priority || "Normale"} ·{" "}
+            {deadline(c).late
+              ? "Délai dépassé · revue requise"
+              : "Prochain suivi avant le"}{" "}
+            {new Date(deadline(c).due).toLocaleString("fr-FR")}
+          </T>
+        )}
+        {c.area && (
+          <Btn
+            title="Voir la commune"
+            light
+            on={() => open("Carte", { area: c.area })}
+          />
+        )}
       </View>
       <View style={card}>
         <T size={19} b>
@@ -287,6 +339,7 @@ export function Detail({ params: { id }, open }) {
                 {h.status} {h.role ? " · " + h.role : ""}
               </T>
               <T>{h.note}</T>
+              <Proof photo={h.photo} />
               <T size={12} color={grey}>
                 {new Date(h.at).toLocaleString("fr-FR")}
               </T>
@@ -309,6 +362,9 @@ export function Detail({ params: { id }, open }) {
               on={setNote}
               multi
             />
+          )}
+          {actions.includes("À contrôler") && (
+            <Attach photo={photo} set={image} />
           )}
           {actions.map((x) => (
             <Btn
