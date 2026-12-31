@@ -66,7 +66,12 @@ export function Atlas({ open, nav, params, small }) {
     [mode, layer] = useState(
       params.activity ? "Activité" : dark ? "Nuit" : "Plan",
     ),
-    [pin, mark] = useState(null);
+    [pin, setPin] = useState(null),
+    [focus, setFocus] = useState(null);
+  const mark = (point) => {
+    setFocus(null);
+    setPin(point);
+  };
   useEffect(() => {
     if (params.area)
       pick(
@@ -139,6 +144,7 @@ export function Atlas({ open, nav, params, small }) {
             year,
             features,
             mode === "Comparer",
+            focus,
           )
         : mapDocument(
             mapIds,
@@ -146,7 +152,7 @@ export function Atlas({ open, nav, params, small }) {
             values,
             pin,
           ),
-    [area, mapIds, mode, values, pin, year, features],
+    [area, mapIds, mode, values, pin, year, features, focus],
   );
   const gps = () =>
     run(async () => {
@@ -637,6 +643,24 @@ export function Atlas({ open, nav, params, small }) {
                   if (typeof k === "string" && k.startsWith("case:")) {
                     const id = Number(k.slice(5));
                     if (cases.some((c) => c.id === id)) open("Dossier", { id });
+                    return;
+                  }
+                  if (
+                    typeof k === "string" &&
+                    year &&
+                    /^(streetView|external):/.test(k)
+                  ) {
+                    const [action, coords] = k.split(":");
+                    const [lat, lng] = coords.split(",").map(Number);
+                    if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return;
+                    if (action === "streetView") {
+                      setFocus([lng, lat]);
+                      layer("Plan");
+                    } else {
+                      Linking.openURL(
+                        `https://www.google.com/maps/@?api=1&map_action=map&center=${lat}%2C${lng}&zoom=18&basemap=satellite`,
+                      ).catch(() => fail("Google Maps indisponible."));
+                    }
                     return;
                   }
                   if (typeof k === "string" && k.startsWith("route:")) {

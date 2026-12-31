@@ -43,21 +43,44 @@ function boundaries(id) {
     .filter((k) => k.length === 2)
     .flatMap(outline));
 }
-export function streets(id, night, pin, year, features = [], compare = false) {
+export function streets(
+  id,
+  night,
+  pin,
+  year,
+  features = [],
+  compare = false,
+  focus = null,
+) {
   const [x, y] = anchors[id] || [0, 0];
   const local = id.length > 6;
   const center = pin
     ? [pin.longitude, pin.latitude]
     : [x / 87000 - 18, 37 - y / 1e5];
-  const camera =
-    pin || local
-      ? { center, zoom: pin ? 16 : 13 }
+  // EOX supplies 256 px tiles through z14. MapLibre uses 512 px at camera z13.
+  const maxZoom = year ? 13 : 19;
+  const camera = focus
+    ? { center: focus, zoom: Math.min(16, maxZoom) }
+    : pin || local
+      ? { center, zoom: pin ? Math.min(16, maxZoom) : 13 }
       : { bounds: frame(id), fitBoundsOptions: { padding: 24, maxZoom: 12 } };
   return `<!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; img-src https://tiles.maps.eox.at data: blob: https://tiles.openfreemap.org; worker-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:">
  <style>${lib.css}
  body,#map{position:absolute;inset:0;margin:0;font:12px sans-serif;color:#053b34}#msg,#tilt{position:absolute;left:10px;background:#fff;border-radius:10px;border:none;padding:10px}#msg{bottom:22px;max-width:70%}#tilt{top:10px;font-weight:bold}#map .maplibregl-ctrl-attrib{font-size:9px}</style>
  <div id="map"></div><div id="msg">Chargement de la carte…</div><button id="tilt">Vue 3D</button>
+ ${
+   year
+     ? `<style>
+ #detail{position:absolute;left:50%;transform:translateX(-50%);bottom:${compare ? 77 : 32}px;background:white;padding:5px;border-radius:14px;box-shadow:0 3px 14px #0003;white-space:nowrap;text-align:center}
+ #detail strong{display:block;margin:3px 0 6px;font-size:11px}
+ #detail button{background:#e3f2ed;border:none;padding:11px 9px;border-radius:10px;color:#094539;font:bold 12px sans-serif;cursor:pointer}
+ #detail button:last-child{background:#076451;color:white}
+ #msg:not([style*="display: none"]) ~ #detail{display:none}
+ </style><div id="detail" hidden><strong>Limite satellite · 10 m par pixel</strong>
+ <button id="streetView">Plan des rues</button> <button id="external" aria-label="Vue satellite dans Google Maps">Google Maps ↗</button></div>`
+     : ""
+ }
  ${mapTools}
  <script>${lib.js}
  </script><script>
@@ -68,10 +91,23 @@ export function streets(id, night, pin, year, features = [], compare = false) {
  // Register ICU shaping and bidirectional layout before MapLibre starts its workers.
  const rtlURL=URL.createObjectURL(new Blob([${JSON.stringify(rtl.js)}],{type:'text/javascript'}));
  maplibregl.setRTLTextPlugin(rtlURL,false).catch(e=>console.error('RTL',e));
- const m=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/${night ? "dark" : "liberty"}',...${JSON.stringify(camera)},pitch:0,minZoom:3,maxZoom:19,renderWorldCopies:false,attributionControl:false});
+ const m=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/${night ? "dark" : "liberty"}',...${JSON.stringify(camera)},pitch:0,minZoom:3,maxZoom:${maxZoom},renderWorldCopies:false,attributionControl:false});
  m.addControl(new maplibregl.NavigationControl({visualizePitch:true}));
  m.addControl(new maplibregl.AttributionControl({compact:true}));
  ${handlers}
+ ${
+   year
+     ? `const detail=document.querySelector('#detail');
+ const syncDetail=()=>{detail.hidden=m.getZoom()<12.8};
+ m.on('zoom',syncDetail);syncDetail();
+ for(const id of ['streetView','external']){
+   document.getElementById(id).onclick=()=>{
+     const {lat,lng}=m.getCenter();
+     notify(id+':'+lat.toFixed(6)+','+lng.toFixed(6));
+   }
+ }`
+     : ""
+ }
  m.on('load',()=>{
  clearTimeout(timeout);box.style.display='none';
  ${
@@ -89,7 +125,7 @@ export function streets(id, night, pin, year, features = [], compare = false) {
 
  if(${!year}&&!m.getLayer('building-3d')&&m.getSource('openmaptiles'))m.addLayer({id:'building-3d',type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#819890','fill-extrusion-height':['coalesce',['get','render_height'],5],'fill-extrusion-opacity':0.85}});
  });
- tilt.onclick=()=>{const three=m.getPitch()<25;m.easeTo({pitch:three?58:0,zoom:three&&m.getZoom()>=12?Math.max(m.getZoom(),16):m.getZoom(),duration:500});tilt.textContent=three?'Vue 2D':'Vue 3D'};
+ tilt.onclick=()=>{const three=m.getPitch()<25;m.easeTo({pitch:three?58:0,zoom:three&&${!year}&&m.getZoom()>=12?Math.max(m.getZoom(),16):m.getZoom(),duration:500});tilt.textContent=three?'Vue 2D':'Vue 3D'};
  ${pin ? "new maplibregl.Marker({color:'#b43f27'}).setLngLat(" + JSON.stringify(center) + ").addTo(m);" : ""}
  m.on('click',e=>{if(measuring){measure(e.lngLat);return}
  if(m.getLayer('tasks')){
