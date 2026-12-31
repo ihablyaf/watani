@@ -1,3 +1,4 @@
+import { StartCasa } from "./workshop";
 import { Connection, Dispatch } from "./dispatch";
 import { View, usePrefs } from "./settings";
 import { roles, deadline } from "../workflow";
@@ -110,6 +111,7 @@ export function Home(props) {
           </View>
         </View>
       </View>
+      {!user && <StartCasa nav={props.nav}/>}
       <View style={{ ...row, alignItems: "stretch", gap: 8 }}>
         {(agent
           ? [

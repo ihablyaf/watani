@@ -13,14 +13,18 @@ import {
 } from "../workflow";
 import places from "../data/places.json";
 import villages from "../data/villages.json";
-const key = "watani-workshop-v1";
+import { casaCases } from "./casablanca";
 export async function simulate(path, token, body) {
-  const [_, role, region] = token.split(":");
+  const [_, role, region, scenario] = token.split(":");
+  const casaDemo = scenario === "casa";
+  const key = casaDemo ? "watani-casa-v1" : "watani-workshop-v1";
+  const boardKey = casaDemo ? "demo-board-casa" : "demo-board";
   const user = {
     local: true,
+    casaDemo,
     role,
     region,
-    id: "local-" + role + region,
+    id: "local-" + role + region + (casaDemo ? "-casa" : ""),
     name:
       role === "citoyen"
         ? "Salma Amrani"
@@ -29,15 +33,21 @@ export async function simulate(path, token, body) {
           : roles[role] + (region ? " · " + places[region].name : ""),
     email: "Données enregistrées sur cet appareil",
   };
-  const cases = JSON.parse((await AsyncStorage.getItem(key)) || "[]");
+  let cases = JSON.parse(await AsyncStorage.getItem(key));
+  if (casaDemo && (!cases || path === "restart-casa")) {
+    cases = casaCases();
+    await AsyncStorage.setItem(key, JSON.stringify(cases));
+    if (path === "restart-casa") return {};
+  }
+  cases ??= [];
   const slots = availableSlots(cases);
   const board =
-    JSON.parse((await AsyncStorage.getItem("demo-board")) || "null") ||
+    JSON.parse((await AsyncStorage.getItem(boardKey)) || "null") ||
     initialBoard();
   if (path === "board") {
     const error = changeBoard(board, user, body, places);
     if (error) throw Error(error);
-    await AsyncStorage.setItem("demo-board", JSON.stringify(board));
+    await AsyncStorage.setItem(boardKey, JSON.stringify(board));
     return { ok: true };
   }
   if (path === "state")

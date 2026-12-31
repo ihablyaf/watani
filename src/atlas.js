@@ -1,3 +1,5 @@
+import { casa } from "./casablanca";
+import services from "../services.json";
 import { pointOf, at } from "../planning";
 import anchors from "../data/anchors.json";
 import { View, usePrefs } from "./settings";
@@ -123,6 +125,7 @@ export function Atlas({ open, nav, params, small }) {
             )
             .map((c) => ({
               id: c.id,
+              numbered: !!c.district,
               point: pointOf(c.place) || at(anchors[c.area]),
               exact: !!pointOf(c.place),
             })),
@@ -571,8 +574,11 @@ export function Atlas({ open, nav, params, small }) {
           />
           {mode === "Activité" && (
             <T color={grey} size={12}>
-              {features.length} dossiers actifs · Orange position saisie, bleu
-              repère communal. Touchez un point. © OpenStreetMap · OpenFreeMap
+              {features.length} dossiers actifs ·{" "}
+              {user?.casaDemo
+                ? "Touchez un numéro pour ouvrir le dossier fictif."
+                : "Orange position saisie, bleu repère communal. Touchez un point."}{" "}
+              © OpenStreetMap · OpenFreeMap
             </T>
           )}
           {!!year && (
@@ -724,6 +730,54 @@ export function Atlas({ open, nav, params, small }) {
                 contentContainerStyle={{ padding: 16, gap: 18 }}
                 keyboardShouldPersistTaps="handled"
               >
+                {user?.casaDemo && area === casa && mode === "Activité" && (
+                  <View style={{ gap: 12 }}>
+                    <T b size={19}>
+                      Casablanca · Interventions
+                    </T>
+                    {cases
+                      .filter((c) => c.area === casa)
+                      .map((c) => (
+                        <Tap
+                          key={c.id}
+                          on={() => open("Dossier", { id: c.id })}
+                          style={{ ...row, gap: 10, paddingVertical: 5 }}
+                        >
+                          <View
+                            style={{
+                              backgroundColor: features.some(
+                                (f) => f.id === c.id,
+                              )
+                                ? "#b4431b"
+                                : green,
+                              borderRadius: 18,
+                              width: 32,
+                              height: 32,
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            <T b color="white">
+                              {c.id}
+                            </T>
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <T b>
+                              {c.district || "Casablanca"} ·{" "}
+                              {services[c.kind][2]}
+                            </T>
+                            <T size={13} color={grey}>
+                              {c.status}
+                              {c.priority === "Prioritaire"
+                                ? " · Prioritaire"
+                                : ""}
+                            </T>
+                          </View>
+                          <I n="chevron-right" s={16} />
+                        </Tap>
+                      ))}
+                  </View>
+                )}
                 {info}
                 {list}
               </ScrollView>

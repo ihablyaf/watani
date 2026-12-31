@@ -1,3 +1,4 @@
+import { casa } from "./casablanca";
 import React, { useState } from "react";
 import { Linking } from "react-native";
 import { View } from "./settings";
@@ -201,7 +202,10 @@ export function Dispatch({ open, small }) {
             icon="map"
             title="Carte"
             on={() =>
-              open("Carte", { area: user.region || "", activity: !national })
+              open("Carte", {
+                area: user.casaDemo ? casa : user.region || "",
+                activity: !national,
+              })
             }
           />
         </View>

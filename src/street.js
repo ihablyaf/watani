@@ -59,11 +59,21 @@ export function streets(
     : [x / 87000 - 18, 37 - y / 1e5];
   // EOX supplies 256 px tiles through z14. MapLibre uses 512 px at camera z13.
   const maxZoom = year ? 13 : 19;
-  const camera = focus
-    ? { center: focus, zoom: Math.min(16, maxZoom) }
-    : pin || local
-      ? { center, zoom: pin ? Math.min(16, maxZoom) : 13 }
-      : { bounds: frame(id), fitBoundsOptions: { padding: 24, maxZoom: 12 } };
+  const points = features.filter((f) => f.numbered).map((f) => f.point);
+  const bounds = [Math.min, Math.max].map((fn) =>
+    [0, 1].map((i) => fn(...points.map((p) => p[i]))),
+  );
+  const camera =
+    !pin && local && points.length
+      ? { bounds, fitBoundsOptions: { padding: 42, maxZoom: 14 } }
+      : focus
+        ? { center: focus, zoom: Math.min(16, maxZoom) }
+        : pin || local
+          ? { center, zoom: pin ? Math.min(16, maxZoom) : 13 }
+          : {
+              bounds: frame(id),
+              fitBoundsOptions: { padding: 24, maxZoom: 12 },
+            };
   return `<!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; img-src https://tiles.maps.eox.at data: blob: https://tiles.openfreemap.org; worker-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:">
  <style>${lib.css}

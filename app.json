@@ -2,10 +2,10 @@
   "expo": {
     "name": "Watani",
     "slug": "watani-campus",
-    "version": "0.5.1",
+    "version": "0.5.2",
     "android": {
       "package": "com.watani.campus",
-      "versionCode": 8
+      "versionCode": 9
     },
     "web": {
       "bundler": "metro"

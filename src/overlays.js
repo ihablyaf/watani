@@ -10,7 +10,15 @@ export function activityLayer(points) {
     })),
   };
   return `
- m.addSource('missions',{type:'geojson',data:${JSON.stringify(data)}});
+ for(const item of ${JSON.stringify(points.filter(p=>p.numbered).map(({id,point})=>({id,point})))}) {
+ const pin=document.createElement('button');
+ pin.textContent=String(item.id);
+ pin.setAttribute('aria-label','Ouvrir le dossier '+item.id);
+ pin.style.cssText='cursor:pointer;width:32px;height:32px;border:2px solid white;border-radius:50%;box-shadow:0 2px 5px #0005;background:#b4431b;color:white;font:bold 14px sans-serif';
+ pin.onclick=e=>{e.stopPropagation();notify('case:'+item.id)};
+ new maplibregl.Marker({element:pin}).setLngLat(item.point).addTo(m);
+ }
+ m.addSource('missions' ,{type:'geojson',data:${JSON.stringify(data)}});
  m.addLayer({id:'density',type:'heatmap',source:'missions',paint:{'heatmap-radius':34,'heatmap-opacity':.65,'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(0,0,0,0)',.25,'#f7c764',.7,'#ed6940',1,'#ab392d']}});
  m.addLayer({id:'tasks',type:'circle',source:'missions',paint:{'circle-radius':8,'circle-stroke-color':'white','circle-stroke-width':2,'circle-color':['case',['get','exact'],'#c5541a','#184e87']}});
  `;

@@ -1,6 +1,12 @@
-# WATANI • version mobile 0.5.0
+# WATANI • version mobile 0.5.2
 
 Prototype étudiant indépendant de services publics fictifs. Ne saisir aucune donnée réelle.
+
+## Démo Casablanca à sept personnes
+
+Depuis l’accueil déconnecté, choisir **Démo Casablanca**. Les cinq repères actifs ouvrent les dossiers. Le sixième, déjà validé, figure dans la liste. Dans **Compte**, changer de rôle ou choisir **Recommencer la démo** puis **Restaurer les six cas**. La simulation est distincte du serveur et de l’atelier ordinaire.
+
+[Déroulé de 12 minutes](docs/Demo-Casablanca.pdf) · [Consignes et tests](docs/Conformite-Casablanca.md)
 
 ## Essayer la version 0.5
 
