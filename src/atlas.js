@@ -1,3 +1,5 @@
+import { pointOf, at } from "../planning";
+import anchors from "../data/anchors.json";
 import { View, usePrefs } from "./settings";
 import { streets } from "./street";
 import * as Location from "expo-location";
@@ -61,7 +63,9 @@ export function Atlas({ open, nav, params, small }) {
     [max, limit] = useState(12),
     [saved, star] = useState("");
   const [full, expand] = useState(false),
-    [mode, layer] = useState(dark ? "Nuit" : "Plan"),
+    [mode, layer] = useState(
+      params.activity ? "Activité" : dark ? "Nuit" : "Plan",
+    ),
     [pin, mark] = useState(null);
   useEffect(() => {
     if (params.area)
@@ -101,15 +105,40 @@ export function Atlas({ open, nav, params, small }) {
       ),
     [mode, board, cases, mapIds],
   );
-  const year = mode === "Satellite" ? 2024 : mode === "2018" ? 2018 : null;
+  const features = useMemo(
+    () =>
+      mode !== "Activité"
+        ? []
+        : cases
+            .filter(
+              (c) =>
+                c.area?.startsWith(area) &&
+                anchors[c.area] &&
+                !["Confirmé", "Refusé", "Validé"].includes(c.status),
+            )
+            .map((c) => ({
+              id: c.id,
+              point: pointOf(c.place) || at(anchors[c.area]),
+              exact: !!pointOf(c.place),
+            })),
+    [mode, area, cases],
+  );
+  const year =
+    mode === "Comparer" || mode === "Satellite"
+      ? 2024
+      : mode === "2018"
+        ? 2018
+        : null;
   const html = useMemo(
     () =>
-      year || ["Plan", "Nuit"].includes(mode)
+      year || ["Plan", "Nuit", "Activité"].includes(mode)
         ? streets(
             local && !shapes[area] ? province : area,
             mode === "Nuit",
             pin,
             year,
+            features,
+            mode === "Comparer",
           )
         : mapDocument(
             mapIds,
@@ -117,7 +146,7 @@ export function Atlas({ open, nav, params, small }) {
             values,
             pin,
           ),
-    [area, mapIds, mode, values, pin, year],
+    [area, mapIds, mode, values, pin, year, features],
   );
   const gps = () =>
     run(async () => {
@@ -253,7 +282,21 @@ export function Atlas({ open, nav, params, small }) {
         </T>
       )}
       {pin && <Btn light title="Effacer le repère" on={() => mark(null)} />}
-      {local && !agent && (
+      {local && params.site != null && anchors[area] && (
+        <Btn
+          title="Utiliser cet emplacement"
+          on={() =>
+            nav.popTo("Implantation", {
+              slot: params.site,
+              selected: {
+                id: area,
+                point: pin ? [pin.longitude, pin.latitude] : at(anchors[area]),
+              },
+            })
+          }
+        />
+      )}
+      {local && !agent && params.site == null && (
         <>
           <Btn
             title={
@@ -300,6 +343,13 @@ export function Atlas({ open, nav, params, small }) {
             ),
           )}
         </View>
+      )}
+      {local && (
+        <Btn
+          title="Tableau communal"
+          icon="grid"
+          on={() => open("Ville", { area })}
+        />
       )}
       {local && <Weather area={area} key={area} />}
       <View style={row}>
@@ -498,7 +548,9 @@ export function Atlas({ open, nav, params, small }) {
           <Chips
             items={[
               "Plan",
+              ...(user && user.role !== "national" ? ["Activité"] : []),
               "Satellite",
+              "Comparer",
               "2018",
               "Nuit",
               "Relief",
@@ -511,6 +563,12 @@ export function Atlas({ open, nav, params, small }) {
             current={mode}
             choose={layer}
           />
+          {mode === "Activité" && (
+            <T color={grey} size={12}>
+              {features.length} dossiers actifs · Orange position saisie, bleu
+              repère communal. Touchez un point. © OpenStreetMap · OpenFreeMap
+            </T>
+          )}
           {!!year && (
             <View style={{ gap: 2 }}>
               <Tap
@@ -522,8 +580,9 @@ export function Atlas({ open, nav, params, small }) {
               >
                 <T color={green} size={11}>
                   EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH
-                  (Contains modified Copernicus Sentinel data {year}) · CC
-                  BY-NC-SA 4.0 ↗
+                  (Contains modified Copernicus Sentinel data{" "}
+                  {mode === "Comparer" ? "2018 & 2024" : year}) · CC BY-NC-SA
+                  4.0 ↗
                 </T>
               </Tap>
               <T size={11} color={grey}>
@@ -575,6 +634,11 @@ export function Atlas({ open, nav, params, small }) {
                 key={mode + area}
                 html={html}
                 onPick={(k) => {
+                  if (typeof k === "string" && k.startsWith("case:")) {
+                    const id = Number(k.slice(5));
+                    if (cases.some((c) => c.id === id)) open("Dossier", { id });
+                    return;
+                  }
                   if (typeof k === "string" && k.startsWith("route:")) {
                     const [lat, lng] = k.slice(6).split(",").map(Number);
                     if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180)

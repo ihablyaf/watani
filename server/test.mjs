@@ -288,3 +288,79 @@ test("Catalogue des 21 démarches et calendrier des projets", async () => {
     ),
   );
 });
+import { nearby, pointOf, coverage, at, distance } from "../planning.js";
+import WebSocket from "ws";
+import { once } from "node:events";
+test("Reprise d’envoi, révision et messages internes", async () => {
+  const token = await login("salma"),
+    staff = await login("agent"),
+    unrelated = await login("region01");
+  const req = { ...item, kind: 2, area: pilot, request: "dedup-salma-12345" };
+  const { id } = await call("cases", token, req, 201);
+  assert.equal((await call("cases", token, req, 201)).id, id);
+  await call("coordination/" + id, token, { note: "privé" }, 404);
+  await call("coordination/" + id, unrelated, { note: "privé" }, 404);
+  await call("coordination/" + id, staff, { note: "privé" });
+  const read = async (t) =>
+    (await call("state", t)).cases.find((x) => x.id === id);
+  assert.equal((await read(staff)).internal[0].note, "privé");
+  assert.equal((await read(token)).internal, undefined);
+  await call("cases/" + id, staff, { status: "En cours", revision: 1 });
+  await call(
+    "cases/" + id,
+    staff,
+    { status: "Affecté", note: "test", revision: 1 },
+    409,
+  );
+  assert.equal((await read(token)).status, "En cours");
+});
+test("Mise à jour WebSocket authentifiée sans contenu nominatif", async () => {
+  const token = await login("salma"),
+    staff = await login("agent");
+  const ws = new WebSocket(
+    "ws://127.0.0.1:" + server.address().port + "/api/live",
+  );
+  const msg = () => once(ws, "message", { signal: AbortSignal.timeout(4500) });
+  try {
+    await once(ws, "open");
+    ws.send(staff);
+    assert.equal(String((await msg())[0]), "refresh");
+    const received = msg();
+    await call("cases", token, item, 201);
+    assert.equal(String((await received)[0]), "refresh");
+  } finally {
+    ws.terminate();
+  }
+});
+test("Distances, regroupement et limites de capacité", () => {
+  const a = { id: 1, kind: 2, area: pilot, place: "31.62000, -8.00000" },
+    b = { ...a, id: 2, place: "31.62030, -8.00000" };
+  assert.equal(
+    nearby(a, [a, b, { ...b, kind: 8 }, { ...b, place: "31.7, -8.0" }]).length,
+    1,
+  );
+  assert.equal(pointOf("Rue du test"), null);
+  assert.equal(pointOf("120, 99"), null);
+  assert.ok(Math.abs(distance([0, 0], [0, 1]) - 111.195) < 0.01);
+  const s = coverage(at(anchors[pilot]), 1, 1000, 25, places, anchors);
+  assert.ok(s.population >= places[pilot].pop);
+  assert.equal(s.cost, 40);
+  assert.equal(coverage([0, 0], 1, 1000, 25, places, anchors).cost, null);
+});
+test("Abonnement distinct du soutien et identité masquée", async () => {
+  const user = await login("salma"),
+    staff = await login("agent");
+  const publication = (await call("state", user)).board.find(
+    (x) => x.type === "Projet" && !x.closed,
+  );
+  await call("board", user, { action: "follow", id: publication.id });
+  const result = async (t) =>
+    (await call("state", t)).board.find((x) => x.id === publication.id);
+  const after = await result(user);
+  assert.equal(after.following, true);
+  assert.equal(after.count, publication.count);
+  assert.equal((await result(staff)).followers, undefined);
+  assert.equal((await result(staff)).following, false);
+  await call("board", user, { action: "follow", id: publication.id });
+  assert.equal((await result(user)).following, false);
+});

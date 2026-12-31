@@ -1,3 +1,4 @@
+import { photoOK } from "./workflow.js";
 // Projets d'exercice, sans lien avec une opération publique réelle.
 export function initialBoard() {
   const areas = [
@@ -44,8 +45,9 @@ export function initialBoard() {
   }));
 }
 export function visibleBoard(board, user) {
-  return board.map(({ voters, ...item }) => ({
+  return board.map(({ voters, followers = [], ...item }) => ({
     ...item,
+    following: followers.includes(user.id),
     count: voters.length,
     voted: voters.includes(user.id),
   }));
@@ -58,7 +60,13 @@ export function changeBoard(board, user, input, places) {
   const manager = user.role === "agent" || user.role === "responsable";
   const territory = (k) =>
     user.role === "agent" || (!!user.region && k.startsWith(user.region + "."));
-  const event = { note: note?.trim?.(), at: Date.now(), role: user.role };
+  if (!photoOK(input?.photo)) return "Image de chantier invalide.";
+  const event = {
+    photo: input?.photo || null,
+    note: note?.trim?.(),
+    at: Date.now(),
+    role: user.role,
+  };
   if (action === "publish") {
     if (
       !manager ||
@@ -106,6 +114,18 @@ export function changeBoard(board, user, input, places) {
     return;
   }
   const item = board.find((i) => i.id === id);
+  if (
+    item &&
+    action === "follow" &&
+    item.type === "Projet" &&
+    user.role === "citoyen"
+  ) {
+    const followers = (item.followers ??= []);
+    const index = followers.indexOf(user.id);
+    if (index < 0) followers.push(user.id);
+    else followers.splice(index, 1);
+    return;
+  }
   if (!item || item.closed) return "Publication indisponible ou clôturée.";
   if (action === "support" && user.role === "citoyen") {
     const i = item.voters.indexOf(user.id);

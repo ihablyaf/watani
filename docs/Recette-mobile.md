@@ -1,10 +1,10 @@
-# WATANI 0.4 • Rapport de tests
+# WATANI 0.5 • Rapport de tests
 
 La vérification porte sur le prototype local et utilise uniquement des données fictives. Les tests REST créent une base SQLite en mémoire, indépendante des dossiers de démonstration.
 
 ## Tests automatisés de l’API et des données
 
-Les onze tests sont passés avec la commande `npm test` depuis la racine du projet.
+Les quinze tests sont passés avec la commande `npm test` depuis la racine du projet.
 
 | Essai | Résultat observé |
 | --- | --- |
@@ -66,3 +66,22 @@ Vérification visuelle du sens de lecture et des lettres liées sur le plan nati
 Mise à jour réussie sur Android API 37, x86_64, en conservant le profil citoyen et un dossier de la simulation locale. Au démarrage à froid, l’interface système de l’émulateur a demandé de patienter. Après reprise, vérification de l’accueil, de la suggestion « تسرب الماء » vers le service Eau, des noms en arabe sur le plan national et de la vue Satellite 2024. Le premier affichage complet des tuiles a pris plusieurs secondes. [Captures Android](android/v04).
 
 La photo et le contrôle d’un reçu ont été testés sur le Web. Il reste à les vérifier sur Android avec un téléphone physique, ainsi que la biométrie et le GPS. Aucun essai iOS.
+
+## Version 0.5 · validation à plusieurs comptes
+
+Les quatre contrôles supplémentaires de la suite automatisée couvrent la reprise et les droits des notes internes, le signal WebSocket, la distance et la capacité, puis les abonnements indépendants des votes.
+
+| Essai | Résultat |
+| --- | --- |
+| `python tools/direct.py` | Sessions citoyen, coordination, technicien et administration nationale dans quatre contextes isolés. Le dépôt et l’affectation sont apparus sans intervention manuelle. Le navigateur du technicien a perdu son réseau, enregistré son compte rendu et repris l’envoi automatiquement. Le citoyen a confirmé la résolution sans voir la note interne. |
+| `python tools/sites.py` | Placement sur la carte, retour au comparateur, déplacement du curseur des deux années et accès aux transports du tableau communal. |
+| `python tools/carte.py`, `python tools/parcours.py`, `python tools/recus.py` | Les contrôles de carte, suivi local, photo et vérification d’un dépôt sont passés à nouveau. |
+| `cd server/gis` puis `npm ci` et `npm test` | Le calcul PostGIS en mémoire retrouve les mêmes codes communaux que l’algorithme mobile pour les deux points par défaut, à 15 km. |
+
+Les captures de ces essais sont dans [web/v05](web/v05). Le contrôle des coupures concerne une application déjà ouverte. Les files de synchronisation, l’autonomie, les photos et la charge mémoire restent à éprouver sur plusieurs appareils réels. Le lancement Docker n’a pas été testé sur cette machine.
+
+## Contrôles finaux de la version 0.5
+
+Le test `python tools/activity.py` dépose une demande géolocalisée fictive à Marrakech, ouvre la couche Activité et retrouve son détail en sélectionnant le marqueur puis la référence. Le test à quatre comptes vérifie aussi que l’en-tête affiche « Envoi en attente » pendant la coupure.
+
+L’APK 0.5.0 a été installé sur l’émulateur Android API 37. Pendant le démarrage à froid de l’émulateur, le lanceur et l’interface système ont temporairement demandé de patienter. Le comparateur de sites a affiché le résultat attendu pour Marrakech. La dernière compilation, après correction du libellé de synchronisation, a été réinstallée et lancée. Le passage du citoyen vers l’agent de coordination a conservé la même demande de voirie en simulation locale. Retour au profil citoyen vérifié. [Captures Android](android/v05). La coupure réseau à quatre comptes a été vérifiée sur le Web, pas sur Android.

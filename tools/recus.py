@@ -11,8 +11,6 @@ try:
   t.set_default_timeout(50000)
   errors=[]
   t.on('pageerror',lambda e:errors.append(str(e)))
-  t.route("http://127.0.0.1:4200/api/**",lambda route:route.continue_(url=route.request.url.replace(':4200/',':4268/')))
-  t.route("http://127.0.0.1:4200/**",lambda route:route.continue_(url=route.request.url.replace(':4200/',':4268/')))
   def click(label):t.get_by_text(label,exact=True).last.click()
   def fill(label,v):t.get_by_label(label,exact=True).last.fill(v)
   def snap(name):
@@ -20,7 +18,7 @@ try:
    t.wait_for_timeout(800)
    t.screenshot(path='tmp/v4'+name+'.png')
   sleep(4)
-  t.goto("http://127.0.0.1:4200/")
+  t.goto("http://127.0.0.1:4268/")
   click('Connexion')
   fill('Adresse e-mail','salma@watani.test')
   fill('Mot de passe','Watani26!')

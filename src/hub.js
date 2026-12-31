@@ -1,3 +1,4 @@
+import { Allocation } from "./city";
 import React, { useState, useEffect } from "react";
 import { View, usePrefs } from "./settings";
 import { T, I, Btn, Tap, Heading, grey, card, row } from "./ui";
@@ -45,12 +46,13 @@ export function Options() {
 }
 export function Inbox({ open }) {
   const { cases, user, board = [], run, refresh } = useApp();
+  const [only, filter] = useState(false);
   const [since, read] = useState(0),
     key = "watani-seen-" + user.id;
   useEffect(() => {
     AsyncStorage.getItem(key).then((t) => read(Number(t) || 0));
   }, [key]);
-  const items = cases
+  const items = (only ? [] : cases)
     .flatMap((c) =>
       c.history.map((h) => ({
         at: h.at,
@@ -60,14 +62,16 @@ export function Inbox({ open }) {
       })),
     )
     .concat(
-      board.flatMap((x) =>
-        x.events.map((e) => ({
-          at: e.at,
-          label: x.title,
-          desc: places[x.area].name + " · " + e.note,
-          go: () => open("Projets", { area: x.area, type: x.type }),
-        })),
-      ),
+      board
+        .filter((x) => !only || x.following)
+        .flatMap((x) =>
+          x.events.map((e) => ({
+            at: e.at,
+            label: x.title,
+            desc: places[x.area].name + " · " + e.note,
+            go: () => open("Projets", { area: x.area, type: x.type }),
+          })),
+        ),
     )
     .sort((a, b) => b.at - a.at);
   return (
@@ -78,22 +82,32 @@ export function Inbox({ open }) {
         on={() => run(refresh)}
       />
       <T color={grey}>
-        Mises à jour de vos dossiers et publications publiques. Actualisez pour
-        récupérer les derniers événements.
+        Mises à jour de vos dossiers et publications publiques dans
+        l’application ouverte.
       </T>
-      <Btn
-        light
-        title={
-          "Tout marquer comme lu · " + items.filter((x) => x.at > since).length
-        }
-        on={() =>
-          run(async () => {
-            const t = items[0]?.at || Date.now();
-            await AsyncStorage.setItem(key, String(t));
-            read(t);
-          })
-        }
-      />
+      {user.role === "citoyen" && (
+        <Btn
+          light
+          title={only ? "Toutes les notifications" : "Chantiers suivis"}
+          on={() => filter(!only)}
+        />
+      )}
+      {!only && (
+        <Btn
+          light
+          title={
+            "Tout marquer comme lu · " +
+            items.filter((x) => x.at > since).length
+          }
+          on={() =>
+            run(async () => {
+              const t = items[0]?.at || Date.now();
+              await AsyncStorage.setItem(key, String(t));
+              read(t);
+            })
+          }
+        />
+      )}
       {items.length === 0 && <T>Aucune nouveauté.</T>}
       {items.map((x, i) => (
         <Tap key={i} style={{ ...card, ...row }} on={x.go}>
@@ -179,6 +193,7 @@ export function Exercise({ open }) {
           on={() => open("Carte", { area: scope })}
         />
       </View>
+      <Allocation scope={scope} type={type} />
       <Heading title="Avis et bénévolat" />
       <T color={grey}>
         Toutes les annonces fictives ouvertes dans la région, indépendamment du

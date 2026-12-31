@@ -1,0 +1,14 @@
+.git
+node_modules
+builds
+docs
+dist
+android
+ios
+.expo
+tmp
+*.sqlite*
+*.log
+.env*
+**/__pycache__
+**/node_modules

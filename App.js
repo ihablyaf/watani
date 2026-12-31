@@ -1,3 +1,6 @@
+import { City } from "./src/city";
+import { useLive } from "./src/live";
+import { Sites } from "./src/sites";
 import { View, usePrefs } from "./src/settings";
 import { Options, Inbox, Exercise } from "./src/hub";
 import { SettingsProvider } from "./src/settings";
@@ -24,6 +27,8 @@ const Stack = createNativeStackNavigator();
 import { Context, useApp } from "./src/session";
 const pages = {
   Accueil: Home,
+  Implantation: Sites,
+  Ville: City,
   Réglages: Options,
   Notifications: Inbox,
   Exercice: Exercise,
@@ -86,11 +91,23 @@ function Root() {
       if (token.current) await refresh();
     });
   }, []);
+  const connection = useLive(state.user, token, pending, set, fail);
   const agent = !!state.user && state.user.role !== "citoyen";
   return (
     <SafeAreaProvider>
       <Context.Provider
-        value={{ ...state, agent, token, error, fail, busy, run, refresh, set }}
+        value={{
+          ...state,
+          ...connection,
+          agent,
+          token,
+          error,
+          fail,
+          busy,
+          run,
+          refresh,
+          set,
+        }}
       >
         {!ready ? (
           <ActivityIndicator />
@@ -155,6 +172,8 @@ function Screen({ navigation: nav, route }) {
     if (
       !user &&
       ![
+        "Ville",
+        "Implantation",
         "Réglages",
         "Exercice",
         "Services",
@@ -341,6 +360,8 @@ function Screen({ navigation: nav, route }) {
           {!user &&
           narrow &&
           ![
+            "Ville",
+            "Implantation",
             "Réglages",
             "Exercice",
             "Connexion",

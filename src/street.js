@@ -1,4 +1,5 @@
 import { mapTools, handlers } from "./mapTools";
+import { slide, activityLayer } from "./overlays";
 import rtl from "../data/rtl.json";
 import shapes from "../data/shapes.json";
 import anchors from "../data/anchors.json";
@@ -42,7 +43,7 @@ function boundaries(id) {
     .filter((k) => k.length === 2)
     .flatMap(outline));
 }
-export function streets(id, night, pin, year) {
+export function streets(id, night, pin, year, features = [], compare = false) {
   const [x, y] = anchors[id] || [0, 0];
   const local = id.length > 6;
   const center = pin
@@ -81,6 +82,8 @@ export function streets(id, night, pin, year) {
  m.on('error',e=>{if(e.sourceId==='eox')message('Satellite indisponible · choisissez Plan')});`
      : ""
  }
+ ${compare ? slide : ""}
+ ${activityLayer(features)}
  m.addSource('territoire',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:${JSON.stringify(boundaries(id))}}}});
  m.addLayer({id:'contours',type:'line',source:'territoire',paint:{'line-color':'${night ? "#65e6c2" : "#08785e"}','line-width':1.5,'line-opacity':['interpolate',['linear'],['zoom'],5,0.8,10,0.45,15,0.2]}});
 
@@ -88,7 +91,12 @@ export function streets(id, night, pin, year) {
  });
  tilt.onclick=()=>{const three=m.getPitch()<25;m.easeTo({pitch:three?58:0,zoom:three&&m.getZoom()>=12?Math.max(m.getZoom(),16):m.getZoom(),duration:500});tilt.textContent=three?'Vue 2D':'Vue 3D'};
  ${pin ? "new maplibregl.Marker({color:'#b43f27'}).setLngLat(" + JSON.stringify(center) + ").addTo(m);" : ""}
- m.on('click',e=>{if(measuring){measure(e.lngLat);return}const id='geo:'+m.getZoom().toFixed(2)+','+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(id);else parent.postMessage({watani:id},'*')});
+ m.on('click',e=>{if(measuring){measure(e.lngLat);return}
+ if(m.getLayer('tasks')){
+ const hits=m.queryRenderedFeatures(e.point,{layers:['tasks']});
+ if(hits.length){const group=document.createElement('div');const ids=[...new Set(hits.map(f=>f.properties.id))];ids.forEach(id=>btn(group,'WT–'+id,()=>notify('case:'+id)));new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(group).addTo(m);return}
+ }
+ const id='geo:'+m.getZoom().toFixed(2)+','+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(id);else parent.postMessage({watani:id},'*')});
  }catch(e){clearTimeout(timeout);retry()}
  </script></html>`;
 }

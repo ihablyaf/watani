@@ -1,0 +1,1 @@
+{"name":"watani-geo","version":"0.5.0","private":true,"type":"module","scripts":{"test":"node demo.mjs"},"dependencies":{"@electric-sql/pglite":"^0.6.4","@electric-sql/pglite-postgis":"^0.3.4"}}

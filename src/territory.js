@@ -1,5 +1,6 @@
 import { View, usePrefs } from "./settings";
 import { deadline, roles } from "../workflow";
+import { Attach, Proof } from "./evidence";
 import React, { useState, useMemo } from "react";
 import { ScrollView, TextInput, Platform } from "react-native";
 import { useApp } from "./session";
@@ -192,6 +193,7 @@ export function Rural({ params, open }) {
 export function Board({ params, open }) {
   const { board = demo, user, token, run, refresh, busy } = useApp();
   const scope = params.area || "";
+  const [photo, image] = useState(null);
   const [type, kind] = useState(params.type || "Projet"),
     [active, select] = useState(null),
     [title, name] = useState(""),
@@ -210,6 +212,7 @@ export function Board({ params, open }) {
     run(async () => {
       await api("board", token.current, {
         action,
+        photo: action === "update" || action === "publish" ? photo : null,
         id,
         type,
         title,
@@ -223,15 +226,18 @@ export function Board({ params, open }) {
       });
       await refresh();
       write("");
+      image(null);
       name("");
       cost("");
       assign("");
       schedule("");
       select(null);
       tell(
-        action === "support"
-          ? "Participation mise à jour."
-          : "Publication enregistrée.",
+        action === "follow"
+          ? "Abonnement mis à jour."
+          : action === "support"
+            ? "Participation mise à jour."
+            : "Publication enregistrée.",
       );
     });
   const project = type === "Projet";
@@ -248,6 +254,7 @@ export function Board({ params, open }) {
         current={type}
         choose={(x) => {
           kind(x);
+          image(null);
           select(null);
           tell("");
           write("");
@@ -307,6 +314,7 @@ export function Board({ params, open }) {
             </>
           )}
           <Field multi title="Description" value={note} on={write} />
+          {project && <Attach photo={photo} set={image} />}
           <Btn title="Publier" on={() => send("publish")} disabled={busy} />
           <Btn light title="Annuler" on={() => select(null)} />
         </View>
@@ -360,9 +368,10 @@ export function Board({ params, open }) {
                 : "Calendrier à préciser"}
             </T>
           )}
-          {x.events.slice(-3).map((e, i) => (
+          {x.events.map((e, i) => (
             <View key={i}>
               <T>{e.note}</T>
+              <Proof photo={e.photo} />
               <T size={12} color={grey}>
                 {new Date(e.at).toLocaleDateString("fr-FR")} · {e.role}
                 {e.progress != null ? " · " + e.progress + " %" : ""}
@@ -373,6 +382,14 @@ export function Board({ params, open }) {
             {x.closed ? "Clôturé · " : ""}
             {x.count || 0} {project ? "soutien(s)" : "volontaire(s)"}
           </T>
+          {project && user?.role === "citoyen" && (
+            <Btn
+              light
+              icon="bell"
+              title={x.following ? "Ne plus suivre" : "Suivre le chantier"}
+              on={() => send("follow", x.id)}
+            />
+          )}
           {!x.closed && user?.role === "citoyen" && (
             <Btn
               disabled={busy}
@@ -398,6 +415,7 @@ export function Board({ params, open }) {
             canEdit(x.area) &&
             (active === x.id ? (
               <>
+                {project && <Attach photo={photo} set={image} />}
                 <Field title="Message public" value={note} on={write} />
                 {project && (
                   <>
@@ -423,6 +441,7 @@ export function Board({ params, open }) {
                 light
                 title={project ? "Mettre à jour" : "Clôturer"}
                 on={() => {
+                  image(null);
                   select(x.id);
                   write("");
                   pay(String(x.spent));

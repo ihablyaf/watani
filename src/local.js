@@ -46,7 +46,11 @@ export async function simulate(path, token, body) {
       slots,
       stats: role === "national" ? summary(cases) : undefined,
       board: visibleBoard(board, user),
-      cases: cases.filter((c) => canRead(user, c)),
+      cases: cases
+        .filter((c) => canRead(user, c))
+        .map(({ internal, ...c }) =>
+          role === "citoyen" ? c : { ...c, internal: internal || [] },
+        ),
     };
   if (path === "logout") return {};
   if (path === "cases") {
@@ -69,6 +73,19 @@ export async function simulate(path, token, body) {
     return { id };
   }
   const c = cases.find((c) => c.id === Number(path.split("/")[1]));
+  if (path.startsWith("coordination/")) {
+    if (
+      !c ||
+      role === "citoyen" ||
+      !canRead(user, c) ||
+      !body.note.trim() ||
+      body.note.length > 600
+    )
+      throw Error("Message indisponible ou trop long.");
+    (c.internal ??= []).push({ role, note: body.note.trim(), at: Date.now() });
+    await AsyncStorage.setItem(key, JSON.stringify(cases));
+    return { ok: true };
+  }
   if (!c || !nextSteps(user, c).includes(body.status))
     throw Error("Action indisponible.");
   if (!photoOK(body.photo) || (body.photo && body.status !== "À contrôler"))

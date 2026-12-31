@@ -1,12 +1,40 @@
-# WATANI • version mobile 0.4.0
+# WATANI • version mobile 0.5.0
 
 Prototype étudiant indépendant de services publics fictifs. Ne saisir aucune donnée réelle.
 
-## Parcours de la version 0.4
+## Essayer la version 0.5
+
+L’accueil change avec le rôle. Ouvrir des fenêtres ou profils de navigateur indépendants pour conserver les sessions séparées. Une fois la connexion établie, le libellé **En direct** apparaît sur l’accueil. Les trois interfaces utilisent le même projet React Native. Le bureau de coordination passe à deux colonnes sur grand écran.
+
+| Profil de test | E-mail | Manipulation |
+| --- | --- | --- |
+| Citoyen | salma@watani.test | Signaler une panne à Marrakech, puis suivre la réponse |
+| Agent | agent@watani.test | Prendre en charge, écrire une note interne et affecter à l’équipe |
+| Technicien | terrain07@watani.test | Démarrer la mission puis transmettre un compte rendu |
+| National | national@watani.test | Consulter les indicateurs régionaux sans fiche nominative |
+
+Mot de passe de démonstration commun `Watani26!`. Après le contrôle de l’agent, le citoyen peut confirmer ou rouvrir le dossier. Pour reproduire une coupure, interrompre le réseau du navigateur du technicien après ouverture du dossier et avant envoi du compte rendu. Le rétablir en laissant l’application ouverte. La reprise est tentée toutes les huit secondes lorsqu’un envoi est en attente, ainsi qu’à la reconnexion. Une action sur un historique périmé est conservée pour relecture. Une fois l’information reprise, la retirer de la file locale. Le stockage temporaire est en clair et réservé à des essais fictifs.
+
+- **Carte → Activité** affiche les interventions actives visibles du compte, avec densité et repères. Toucher un groupe puis une référence. Le bleu désigne un point communal indicatif et l’orange une paire de coordonnées. Un texte libre ne donne pas de géolocalisation précise.
+- **Carte → Comparer** donne une vue synchronisée de 2018 et 2024. Utiliser le curseur pour déplacer la séparation. Les deux vues demandent un téléphone compatible WebGL et une connexion.
+- **Carte → commune → Tableau communal** regroupe huit secteurs et les publications. Dans Projets, suivre un chantier ne vaut pas un vote. L’onglet des notifications permet de filtrer les abonnements.
+- **Comparer deux sites** ouvre une simulation spatiale de capacité à paramètres identiques. Placer les points A et B en choisissant une commune, puis une rue. Les populations sont comptées en entier à partir de points de référence. Les estimations ne mesurent pas l’accès réel.
+- **Guide** accepte notamment « suivi de mes dossiers » ou « dossier 12 ». Il rend une synthèse des statuts autorisés. L’orientation utilise un classement local sans génération de texte libre.
+- **Exercice de coordination** mémorise une hypothèse de capacité par région et scénario. Ce module ne traite aucune urgence.
+
+## Composants optionnels
+
+La base opérationnelle de l’application est SQLite. Le sous-projet indépendant `server/gis` contrôle le calcul des implantations dans un PostgreSQL embarqué expérimental avec PostGIS. Exécuter `npm ci` puis `npm test` dans ce répertoire. Il traite seulement les coordonnées et populations publiques en mémoire. Aucune migration automatique de comptes ou de dossiers.
+
+Le fichier Compose permet de construire la version Web et l’API avec `docker compose up --build` depuis la racine si Docker est installé et le port 4200 disponible. Le service est publié sur la boucle locale uniquement. Le volume dédié démarre avec une base de test indépendante. Ce mode n’a pas été exécuté sur le poste de développement.
+
+Les clients connectés utilisent `/api/live` pour recevoir un signal sur WebSocket. Le jeton est envoyé au premier message. Les données passent par la lecture authentifiée de `/api/state`. Les notes d’équipe passent par `POST /api/coordination/:id`. Relayer les connexions WebSocket et servir en HTTPS avant toute expérimentation hébergée. Les comptes et les droits de démonstration ne conviennent pas à une exposition publique.
+
+## Parcours complémentaires
 
 L’application utilise uniquement des données d’exercice. **Carte → Explorer** donne accès à la mesure de distance et à la recherche des rues et établissements visibles après zoom. **Satellite** affiche la mosaïque 2024. **2018** montre l’autre millésime. Les données de la zone consultée passent par EOX et OpenFreeMap. Les toponymes actuels restent visibles. Ne pas déduire l’année de construction d’un bâtiment de ces vues. Google Maps reçoit la destination sur demande d’itinéraire externe.
 
-**Réglages** permet de tester le mode sombre, la taille du texte et les traductions partielles de la navigation. **Notifications** rassemble l’historique des dossiers visibles et les publications. Actualisation manuelle, sans notification système. Dans **Monde rural**, comparer le coût de deux scénarios par habitant des douars qui franchiraient le seuil. L’exercice de coordination ne déclenche aucune assistance.
+**Réglages** permet de tester le mode sombre, la taille du texte et les traductions partielles de la navigation. **Notifications** rassemble l’historique des dossiers visibles et les publications. Synchronisation pendant la session, sans notification système. Dans **Monde rural**, comparer le coût de deux scénarios par habitant des douars qui franchiraient le seuil. L’exercice de coordination ne déclenche aucune assistance.
 
 Les identifiants supplémentaires sont `national@watani.test`, `province@watani.test`, `commune@watani.test` et `chef@watani.test`. Mot de passe fictif commun `Watani26!`. Le national reçoit uniquement des agrégats du suivi. Les trois autres comptes portent sur le pilote de Marrakech. L’agent de coordination conserve un accès opérationnel étendu pour la démo. Dans le portefeuille, les QR de nouveaux dossiers connectés renvoient des codes à copier dans **Compte**. Un tiers connecté qui dispose du code peut lire la référence et l’état. Utiliser une base de test et des images sans personne identifiable.
 

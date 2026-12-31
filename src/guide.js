@@ -99,7 +99,13 @@ function find(q) {
 export function Guide({ open }) {
   const [q, set] = useState(""),
     { cases, agent } = useApp();
-  const found = find(q);
+  const queryCases =
+    /\b(dossiers?|suivi|statut|reports?|status)\b|ملف|طلباتي|فين وصل/i.test(q);
+  const number = q.match(/[0-9]+/)?.[0];
+  const visible = queryCases
+    ? cases.filter((x) => !number || x.id === Number(number))
+    : [];
+  const found = queryCases ? [] : find(q);
   useEffect(
     () => () => {
       Speech.stop().catch(() => {});
@@ -123,6 +129,7 @@ export function Guide({ open }) {
       />
       <View style={{ ...row, flexWrap: "wrap" }}>
         {[
+          ...(cases.length ? ["Suivi de mes dossiers"] : []),
           "Bourse d’études",
           "تسرب الماء",
           "Transport scolaire",
@@ -131,7 +138,33 @@ export function Guide({ open }) {
           <Btn key={v} light title={v} on={() => set(v)} />
         ))}
       </View>
-      {!!q && !found.length && (
+      {queryCases && (
+        <View style={card}>
+          <T b>Suivi · {visible.length} résultat(s) dans votre espace</T>
+          {!visible.length && (
+            <T>Vérifiez la référence et votre connexion au compte concerné.</T>
+          )}
+          {visible.slice(0, 5).map((c) => (
+            <Tap
+              key={c.id}
+              on={() => open("Dossier", { id: c.id })}
+              style={{ gap: 4 }}
+            >
+              <T b color={green}>
+                {refNo(c.id)} · {services[c.kind][2]}
+              </T>
+              <T>
+                {c.status} · {c.history.at(-1).note}
+              </T>
+              <T size={13} color={grey}>
+                {c.history.length} étapes ·{" "}
+                {new Date(c.history.at(-1).at).toLocaleString("fr-FR")}
+              </T>
+            </Tap>
+          ))}
+        </View>
+      )}
+      {!!q && !queryCases && !found.length && (
         <T>
           Je n’ai trouvé aucune démarche correspondante. Essayez « eau », «
           stage » ou consultez le catalogue.

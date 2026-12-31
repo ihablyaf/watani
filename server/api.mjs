@@ -1,3 +1,4 @@
+import { attachLive } from "./live.mjs";
 import { initialBoard, changeBoard, visibleBoard } from "../civic.js";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
@@ -25,6 +26,8 @@ export function createApi(file = "watani.sqlite") {
   const app = express(),
     db = new DatabaseSync(file);
   db.exec(`
+    CREATE TABLE IF NOT EXISTS coordination(id INTEGER PRIMARY KEY,cid INTEGER REFERENCES cases(id),actor INTEGER,note TEXT,at INTEGER);
+    CREATE TABLE IF NOT EXISTS deliveries(uid INTEGER,request TEXT,cid INTEGER,PRIMARY KEY(uid,request));
     CREATE TABLE IF NOT EXISTS board(id INTEGER PRIMARY KEY,body TEXT);
     CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT UNIQUE,role TEXT,salt TEXT,hash BLOB);
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,uid INTEGER,expiry INTEGER);
@@ -49,6 +52,7 @@ export function createApi(file = "watani.sqlite") {
     )
       db.exec("ALTER TABLE " + table + " ADD COLUMN " + column + " TEXT");
   }
+  const broadcast = attachLive(app, db);
   function add(name, email, password, role) {
     const salt = random();
     db.prepare(
@@ -148,6 +152,7 @@ export function createApi(file = "watani.sqlite") {
   });
   app.post("/api/logout", (req, res) => {
     db.prepare("DELETE FROM sessions WHERE token=?").run(req.token);
+    broadcast();
     res.json({});
   });
   function slots() {
@@ -166,6 +171,7 @@ export function createApi(file = "watani.sqlite") {
     db.prepare("INSERT OR REPLACE INTO board VALUES(1,?)").run(
       JSON.stringify(data),
     );
+    broadcast();
     res.json({ ok: true });
   });
   app.post("/api/verify", (req, res) => {
@@ -177,6 +183,19 @@ export function createApi(file = "watani.sqlite") {
       .get(code);
     if (!item) return reject(res, "Reçu inconnu.", 404);
     res.json(item);
+  });
+  app.post("/api/coordination/:id", (req, res) => {
+    const c = db.prepare("SELECT * FROM cases WHERE id=?").get(req.params.id);
+    if (!c || req.user.role === "citoyen" || !canRead(req.user, c))
+      return reject(res, "Dossier inaccessible.", 404);
+    const note = clean(req.body?.note);
+    if (!note || note.length > 600)
+      return reject(res, "Message de 1 à 600 caractères requis.");
+    db.prepare(
+      "INSERT INTO coordination(cid,actor,note,at) VALUES(?,?,?,?)",
+    ).run(c.id, req.user.id, note, Date.now());
+    broadcast(c, null, true);
+    res.json({ ok: true });
   });
   app.get("/api/state", (req, res) => {
     const user = req.user;
@@ -203,7 +222,11 @@ export function createApi(file = "watani.sqlite") {
     const history = db.prepare(
       "SELECT e.status,e.note,e.at,e.photo,u.role FROM events e JOIN users u ON e.actor=u.id WHERE cid=? ORDER BY e.id",
     );
+    const internal = db.prepare(
+      "SELECT e.note,e.at,u.role FROM coordination e JOIN users u ON u.id=e.actor WHERE cid=? ORDER BY e.id",
+    );
     for (const c of cases) {
+      if (user.role !== "citoyen") c.internal = internal.all(c.id);
       c.history = history.all(c.id);
       if (user.role !== "citoyen") delete c.receipt;
     }
@@ -225,6 +248,15 @@ export function createApi(file = "watani.sqlite") {
       area = null,
       village = null,
     } = req.body || {};
+    const request = req.body?.request;
+    if (request != null) {
+      if (typeof request !== "string" || !/^[a-z0-9-]{12,90}$/i.test(request))
+        return reject(res, "Identifiant de dépôt invalide.");
+      const earlier = db
+        .prepare("SELECT cid FROM deliveries WHERE uid=? AND request=?")
+        .get(req.user.id, request);
+      if (earlier) return res.status(201).json({ id: earlier.cid });
+    }
     const error = checkNew(req.body || {}, places, villages);
     if (error) return reject(res, error);
     if (kind === 6 && !slots().includes(slot))
@@ -258,14 +290,31 @@ export function createApi(file = "watani.sqlite") {
         req.body.photo || null,
         id,
       );
+      if (request)
+        db.prepare("INSERT INTO deliveries VALUES(?,?,?)").run(
+          req.user.id,
+          request,
+          id,
+        );
       record(id, req.user.id, "Déposé", "Demande enregistrée");
     });
+    broadcast(db.prepare("SELECT * FROM cases WHERE id=?").get(id));
     res.status(201).json({ id });
   });
   app.patch("/api/cases/:id", (req, res) => {
     const c = db.prepare("SELECT * FROM cases WHERE id=?").get(req.params.id);
     if (!c || !canRead(req.user, c))
       return reject(res, "Dossier introuvable.", 404);
+    if (
+      req.body?.revision != null &&
+      db.prepare("SELECT count(*) n FROM events WHERE cid=?").get(c.id).n !==
+        req.body.revision
+    )
+      return reject(
+        res,
+        "Dossier modifié entre-temps. Relisez son historique.",
+        409,
+      );
     const { status, note = "" } = req.body || {};
     if (!nextSteps(req.user, c).includes(status))
       return reject(res, "Transition impossible. Actualisez le dossier.", 409);
@@ -288,6 +337,7 @@ export function createApi(file = "watani.sqlite") {
         photo,
       );
     });
+    broadcast({ ...c, status }, c);
     res.json({ id: c.id });
   });
   app.use(express.static("dist"));
@@ -301,6 +351,8 @@ export function createApi(file = "watani.sqlite") {
   return app;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url))
-  createApi().listen(4200, process.env.HOST_IP || "127.0.0.1", () =>
-    console.log("Watani • http://localhost:4200"),
+  createApi(process.env.WATANI_DB || "watani.sqlite").listen(
+    4200,
+    process.env.HOST_IP || "127.0.0.1",
+    () => console.log("Watani • http://localhost:4200"),
   );

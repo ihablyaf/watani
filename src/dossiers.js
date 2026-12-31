@@ -1,3 +1,5 @@
+import { StaffNotes } from "./dispatch";
+import { requestId } from "./live";
 import { View, usePrefs } from "./settings";
 import { Attach, Proof } from "./evidence";
 import { technical, deadline } from "../workflow";
@@ -32,6 +34,8 @@ export function Form({
   const { user, slots, run, refresh, token, busy, agent } = useApp();
   const [photo, image] = useState(null),
     [priority, rank] = useState("Normale");
+  const { send } = useApp();
+  const [request] = useState(requestId);
   const [place, p] = useState(point),
     [details, d] = useState(""),
     [slot, s] = useState(""),
@@ -57,7 +61,8 @@ export function Form({
   }, [key, point]);
   const submit = () =>
     run(async () => {
-      const { id } = await api("cases", token.current, {
+      const { id, queued } = await send("cases", {
+        request,
         kind,
         photo,
         priority,
@@ -68,6 +73,10 @@ export function Form({
         slot,
       });
       await AsyncStorage.removeItem(key).catch(() => {});
+      if (queued) {
+        home();
+        return;
+      }
       await refresh();
       nav.replace("Dossier", { id });
     });
@@ -272,7 +281,7 @@ export function Cases({ compact, open, params, small }) {
   );
 }
 export function Detail({ params: { id }, open }) {
-  const { cases, run, refresh, agent, token, busy, user } = useApp(),
+  const { send, cases, run, refresh, agent, token, busy, user } = useApp(),
     [note, setNote] = useState("");
   const [photo, image] = useState(null);
   const c = cases.find((x) => x.id === id);
@@ -280,14 +289,22 @@ export function Detail({ params: { id }, open }) {
   const actions = nextSteps(user, c);
   const act = (status) =>
     run(async () => {
-      await api(
+      const result = await send(
         "cases/" + id,
-        token.current,
-        { status, note, photo: status === "À contrôler" ? photo : null },
+        {
+          revision: c.history.length,
+          status,
+          note,
+          photo: status === "À contrôler" ? photo : null,
+        },
         "PATCH",
       );
       image(null);
       setNote("");
+      if (result.queued) {
+        open("Accueil");
+        return;
+      }
       await refresh();
     });
   return (
@@ -377,6 +394,7 @@ export function Detail({ params: { id }, open }) {
           ))}
         </View>
       )}
+      {agent && <StaffNotes c={c} open={open} />}
       <Btn light title="Tous les dossiers" on={() => open("Suivi")} />
     </>
   );

@@ -1,3 +1,4 @@
+import { Connection, Dispatch } from "./dispatch";
 import { View, usePrefs } from "./settings";
 import { roles, deadline } from "../workflow";
 import React, { useState, useEffect } from "react";
@@ -25,6 +26,7 @@ export function Home(props) {
   const { small, open } = props,
     { user, agent, cases } = useApp();
   const mobile = useWindowDimensions().width < 580;
+  if (agent) return <Dispatch {...props} />;
   const live = cases.filter(
     (c) => !["Validé", "Refusé", "Confirmé"].includes(c.status),
   );
@@ -173,6 +175,13 @@ export function Home(props) {
         </View>
         <I n="arrow-right" />
       </Tap>
+      {user && <Connection />}
+      <Btn
+        light
+        title="Comparer deux sites"
+        icon="map-pin"
+        on={() => open("Implantation")}
+      />
       <Heading title={agent ? "Mon espace de travail" : "Mes espaces"} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         {[
