@@ -1,5 +1,5 @@
 import { View, usePrefs } from "./settings";
-import { roles } from "../workflow";
+import { roles, demoAccounts, pilot } from "../workflow";
 import { Workshop } from "./workshop";
 import { Verify } from "./evidence";
 import React, { useState, useEffect } from "react";
@@ -27,18 +27,24 @@ export function Login({ params, nav }) {
     [name, n] = useState(""),
     [email, e] = useState(""),
     [password, p] = useState("");
-  const submit = () =>
+  const submit = (demoRole) =>
     run(async () => {
       const result = await api("login", "", {
-        email,
-        password,
+        email: demoRole ? demoAccounts[demoRole] + "@watani.test" : email,
+        password: demoRole ? "Watani26!" : password,
         name: signup ? name : undefined,
       });
       await save(result.token);
       token.current = result.token;
       const data = await refresh();
       nav.reset({ index: 0, routes: [{ name: "Accueil" }] });
-      if (params.next && data.user.role === "citoyen")
+      if (
+        params.next &&
+        data.user.role === "citoyen" &&
+        (!data.user.casaDemo ||
+          !params.params?.area ||
+          params.params.area === pilot)
+      )
         nav.navigate(params.next, params.params);
     });
   if (user) return <Account nav={nav} />;
@@ -56,7 +62,7 @@ export function Login({ params, nav }) {
         <Btn
           disabled={busy}
           title={signup ? "Créer mon compte" : "Se connecter"}
-          on={submit}
+          on={() => submit()}
           icon="arrow-right"
         />
         <Btn
@@ -67,6 +73,40 @@ export function Login({ params, nav }) {
           on={() => toggle(!signup)}
         />
       </View>
+      {!signup && (
+        <View style={{ ...card, gap: 10 }}>
+          <T b size={19}>
+            Casablanca · Comptes connectés
+          </T>
+          <T color={grey} size={14}>
+            Choisissez un profil pour vous connecter au serveur de
+            démonstration. Les huit comptes partagent les dossiers de Casablanca
+            selon leurs droits.
+          </T>
+          {Object.entries(demoAccounts).map(([role, id]) => (
+            <Tap
+              key={role}
+              label={"Se connecter · " + roles[role]}
+              disabled={busy}
+              on={() => submit(role)}
+              style={{
+                ...row,
+                paddingVertical: 9,
+                borderTopWidth: 1,
+                borderTopColor: "#dce7e3",
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <T b>{roles[role]}</T>
+                <T color={grey} size={13}>
+                  {id + "@watani.test"}
+                </T>
+              </View>
+              <I n="log-in" s={18} />
+            </Tap>
+          ))}
+        </View>
+      )}
       {!signup && <Workshop nav={nav} params={params} />}
     </>
   );
@@ -75,7 +115,7 @@ export function Account({ nav }) {
   const { user, token, set, run, cases } = useApp();
   const logout = () =>
     run(async () => {
-      await api("logout", token.current);
+      await api("logout", token.current, {});
       token.current = "";
       await save("");
       set({ cases: [] });
@@ -92,7 +132,12 @@ export function Account({ nav }) {
           {user.name}
         </T>
         <T color="white">{user.email}</T>
-        <T color="#d1eae2">Profil fictif · {refNo(user.id)}</T>
+        <T color="#d1eae2">
+          {user.casaDemo
+            ? "Casablanca · " +
+              (user.local ? "Sur cet appareil" : "Serveur partagé")
+            : "Profil fictif · " + refNo(user.id)}
+        </T>
       </View>
       <Btn
         light

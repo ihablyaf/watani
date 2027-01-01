@@ -151,7 +151,9 @@ export function Dispatch({ open, small }) {
         <T b color="white" size={small ? 26 : 36}>
           {tech
             ? "Mes interventions"
-            : places[user.region]?.name || "Pilotage national"}
+            : user.casaDemo
+              ? "Casablanca"
+              : places[user.region]?.name || "Pilotage national"}
         </T>
         <View style={{ ...row, alignItems: "flex-start" }}>
           {(tech
@@ -249,14 +251,16 @@ export function Dispatch({ open, small }) {
             <View style={card}>
               <T color={grey}>Agrégats du suivi · aucune fiche nominative.</T>
               {Object.keys(places)
-                .filter((k) => k.length === 2)
+                .filter((k) => k.length === 2 && (!user.casaDemo || k === "06"))
                 .sort()
                 .map((k) => {
                   const d = stats?.[k] || { count: 0, done: 0, late: 0 };
                   return (
                     <Tap
                       key={k}
-                      on={() => open("Carte", { area: k })}
+                      on={() =>
+                        open("Carte", { area: user.casaDemo ? casa : k })
+                      }
                       style={{ gap: 6 }}
                     >
                       <View style={row}>
@@ -345,8 +349,8 @@ export function Dispatch({ open, small }) {
                     <I n="arrow-up-right" />
                   </View>
                   <T color={grey}>
-                    {refNo(c.id)} · {places[c.area]?.name || c.place} ·{" "}
-                    {c.status}
+                    {refNo(c.id)} ·{" "}
+                    {c.district || places[c.area]?.name || c.place} · {c.status}
                   </T>
                   <T color={deadline(c).late ? "#99401c" : green} b size={13}>
                     {deadline(c).late ? "Revue prioritaire" : "Suivi prévu"} ·{" "}

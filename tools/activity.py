@@ -1,4 +1,4 @@
-"""Exercice cartographique isolé, avec un seul point de signalement synthétique."""
+"""Exercice cartographique isolé, avec les six dossiers de Casablanca et un nouveau dépôt."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from time import sleep
@@ -20,16 +20,13 @@ try:
   click("Se connecter")
   t.get_by_text("● En direct").last.wait_for()
   click("Signaler")
-  t.get_by_label("Rechercher un territoire").last.fill("Marrakech")
-  click("Marrakech")
   click("Continuer la démarche")
-  t.get_by_label("Rue et repère à proximité").fill("31.65150, -8.02120")
+  click("Nid-de-poule")
+  t.get_by_label("Rue et repère à proximité").last.fill("33.5865, -7.6184")
   t.locator("textarea").last.fill("Panne fictive")
   click("Envoyer la demande")
   t.get_by_text("Historique",exact=True).last.wait_for()
   click("Carte")
-  t.get_by_label("Rechercher un territoire").last.fill("Marrakech")
-  click("Marrakech")
   click("Activité")
   fr=t.frame_locator("iframe").last
   fr.locator("canvas").first.wait_for()
@@ -37,9 +34,8 @@ try:
   t.wait_for_timeout(3500)
   Path("tmp").mkdir(exist_ok=True)
   t.screenshot(path="tmp/activite.png")
-  fr.locator("canvas").first.tap()
-  fr.get_by_text("WT–1",exact=True).click()
-  t.get_by_text("Panne fictive",exact=True).last.wait_for()
+  fr.get_by_label("Ouvrir le dossier 1").tap()
+  t.get_by_text("Signalement reçu à Maârif",exact=True).last.wait_for()
   assert not errors,errors
   print("Intervention activée depuis le plan")
 finally:

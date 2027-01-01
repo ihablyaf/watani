@@ -3,7 +3,7 @@ import { canRead } from "../workflow.js";
 // Only send an invalidation. All data is retrieved through the authorized HTTP API.
 export function attachLive(app, db) {
   const lookup = db.prepare(
-    "SELECT id,role,region FROM users JOIN sessions ON uid=id WHERE token=? AND expiry>?",
+    "SELECT id,role,region,demo='casa' AS casaDemo FROM users JOIN sessions ON uid=id WHERE token=? AND expiry>?",
   );
   const wss = new WebSocketServer({
     noServer: true,

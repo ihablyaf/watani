@@ -13,7 +13,7 @@
 <footer>Projet React Native • Équipe et responsable à confirmer <span>01 / 14</span></footer></section>
 <section><header>WATANI <span>01   /   PÉRIMÈTRE</span></header>
 <h2>Qui utilise le portail ?</h2>
-<p class="lead">Le portail relie un atlas du Maroc, un espace citoyen, un guichet de coordination et douze équipes techniques régionales.</p>
+<p class="lead">Le portail relie un atlas du Maroc, un espace citoyen, un guichet de coordination et une équipe technique à Casablanca.</p>
 <h3>Accès et responsabilités</h3>
 <p>Le visiteur consulte les services et crée un compte citoyen. Le citoyen dépose une demande, suit ses propres dossiers et répond aux sollicitations. L’agent examine les dossiers des neuf services, motive sa décision et consulte les échanges. Le technicien traite les interventions confiées à sa région. Le responsable régional traite les dossiers de sa région.</p>
 <h3>Les neuf démarches</h3>
@@ -29,7 +29,7 @@
 </table>
 <p>Un motif et une description sont obligatoires. Les dossiers antérieurs restent consultables.</p>
 <aside><strong>Limites.</strong> Une validation indique la décision de l’agent dans la simulation. Le portail ne consulte aucun registre public et n’effectue ni paiement ni envoi à un organisme réel.</aside>
-<footer>Version 0.5.4 • Périmètre du prototype <span>02 / 14</span></footer></section>
+<footer>Version 0.5.5 • Périmètre du prototype <span>02 / 14</span></footer></section>
 <section><header>WATANI <span>02   /   EXIGENCES FONCTIONNELLES</span></header>
 <h2>Cycle de vie d’un dossier</h2>
 <p class="lead">Chaque changement conserve la date, le statut et le message de l’intervenant. La référence reste identique jusqu’à la clôture.</p>
@@ -45,7 +45,7 @@
 <p><strong>RG03.</strong> Chaque démarche propose une liste de motifs. Pour « Autre », le demandeur précise le motif en 3 à 80 caractères. Le service est déterminé par le motif retenu. La carte transmet le repère et la commune au formulaire.</p>
 <p><strong>RG04.</strong> La recherche porte sur la référence, le nom, le service ou le lieu. Les filtres par statut montrent le nombre de dossiers accessibles. L’action « Actualiser » recharge les dernières décisions.</p>
 <aside><strong>Exemple de recette.</strong> L’agent demande un complément sur une demande de certificat de résidence. La citoyenne répond. Après une nouvelle prise en charge, l’agent valide la demande. L’historique doit afficher six étapes sur un seul dossier.</aside>
-<footer>Version 0.5.4 • Règles de gestion <span>03 / 14</span></footer></section>
+<footer>Version 0.5.5 • Règles de gestion <span>03 / 14</span></footer></section>
 <section><header>WATANI <span>03   /   CONCEPTION TECHNIQUE</span></header>
 <h2>Architecture et données</h2>
 <p class="lead">Une application React Native en JavaScript échange des données JSON avec une API REST locale sous Node.js et Express.</p>
@@ -63,7 +63,7 @@
 <p>SQLite conserve sept tables. Un utilisateur possède plusieurs sessions et plusieurs dossiers. Chaque dossier regroupe ses événements. Le serveur contrôle les droits à chaque opération et enregistre les mots de passe sous forme de dérivés salés avec scrypt.</p>
 <p>La session expire après 24 heures. Le jeton est conservé dans SecureStore sur mobile et dans la session du navigateur sur le Web. AsyncStorage garde le texte des brouillons en clair. Les essais doivent exclusivement employer des données inventées.</p>
 <aside><strong>Environnement local.</strong> L’API écoute par défaut sur la boucle locale. Un déploiement distant nécessiterait notamment HTTPS, une politique de conservation, une limitation des tentatives et des droits plus fins par service.</aside>
-<footer>Version 0.5.4 • Choix techniques <span>04 / 14</span></footer></section>
+<footer>Version 0.5.5 • Choix techniques <span>04 / 14</span></footer></section>
 <section><header>WATANI <span>04   /   ORGANISATION</span></header>
 <h2>Répartition proposée pour sept</h2>
 <p>Les consignes prévoient quatre à cinq étudiants. L’équipe doit faire valider la dérogation avant de confirmer cette organisation et désigner un responsable de coordination.</p>
@@ -79,7 +79,7 @@
 <p>Chaque membre prend en charge les écrans, les opérations serveur, les tests et la documentation de son lot. Un binôme relit chaque modification. Le responsable suit les dépendances et organise une démonstration hebdomadaire.</p>
 <p>Sur GitHub, chaque tâche comporte un responsable et un critère de fin. Les étudiants publient régulièrement leurs propres commits et expliquent leur code. Chaque réunion donne lieu à un compte rendu daté avec participants, décisions, actions et échéances.</p>
 <aside><strong>Traçabilité.</strong> La fiche individuelle doit relier les tâches terminées aux commits, aux tests et aux relectures. Cette proposition ne constitue pas une preuve de participation.</aside>
-<footer>Version 0.5.4 • Plan de travail à valider <span>05 / 14</span></footer></section>
+<footer>Version 0.5.5 • Plan de travail à valider <span>05 / 14</span></footer></section>
 <section><header>WATANI <span>05   /   RECETTE ET LIVRAISON</span></header>
 <h2>Quand le projet sera-t-il prêt ?</h2>
 <p class="lead">La démonstration doit permettre de traiter un même dossier depuis deux comptes distincts et de vérifier le résultat sur téléphone.</p>
@@ -96,7 +96,7 @@
 <h3>Livrables et perspectives</h3>
 <p>Remettre le cahier des charges, le dépôt GitHub, les guides utilisateur et technique, le rapport de tests, la fiche de contributions et les comptes rendus. Prévoir une présentation de 10 à 15 minutes en français avec une démonstration à deux comptes.</p>
 <aside><strong>Après la première version.</strong> Étudier une interface arabe, la signature d’actes, les flux d’alertes institutionnels et les paiements. Ces extensions dépendent du temps disponible et restent hors de la recette initiale.</aside>
-<footer>Version 0.5.4 • Validation pédagogique <span>06 / 14</span></footer></section><section><header>WATANI <span>06   /   ATLAS MOBILE</span></header>
+<footer>Version 0.5.5 • Validation pédagogique <span>06 / 14</span></footer></section><section><header>WATANI <span>06   /   ATLAS MOBILE</span></header>
 <h2>Du Maroc au douar</h2>
 <p class="lead">Un habitant doit pouvoir retrouver sa commune sur téléphone sans connaître son code administratif ni partager sa position GPS.</p>
 <h3>Navigation sur la carte</h3>
@@ -110,7 +110,7 @@
 <p>Le geste de pincement règle le zoom. Les boutons plus et moins offrent la même fonction. L’utilisateur peut se déplacer, recentrer le plan ou passer en 2D. La couche Limites fonctionne sans accélération WebGL. Une étoile mémorise la commune favorite sur le téléphone.</p>
 <p>Les noms et les populations proviennent du RGPH 2024 du HCP via Morocco Communes. Les limites proviennent des contributeurs OpenStreetMap. Les hauteurs sont issues de Mapzen, USGS et NOAA. Le fichier data/README.md précise les licences et les transformations.</p>
 <aside><strong>Recette.</strong> Rechercher Marrakech puis un douar en arabe. Vérifier que le nom de la commune sélectionnée est conservé lors du passage au formulaire. Tester également le retour au niveau national et le mode sans réseau.</aside>
-<footer>Version 0.5.4 • Atlas embarqué <span>07 / 14</span></footer></section>
+<footer>Version 0.5.5 • Atlas embarqué <span>07 / 14</span></footer></section>
 <section><header>WATANI <span>07   /   RESPONSABILITÉS</span></header>
 <h2>Intervention de voirie</h2>
 <p class="lead">Le prototype sépare la coordination, le travail sur le terrain et le contrôle final. L’organisation proposée sert à la démonstration universitaire.</p>
@@ -122,10 +122,10 @@
 <tr><td>Technicien</td><td>Rédige son compte rendu.</td><td>À contrôler</td></tr>
 <tr><td>Agent</td><td>Valide le résultat ou demande une nouvelle intervention motivée.</td><td>Validé ou affecté</td></tr></table>
 <h3>Deux environnements de démonstration</h3>
-<p>En mode connecté, l’API protège chaque dossier. Le citoyen voit ses propres demandes. L’agent voit la file nationale. Le responsable régional ne voit que les dossiers de son territoire. Les équipes techniques voient uniquement les signalements affectés à leur région jusqu’à leur clôture.</p>
+<p>En mode connecté, l’API protège chaque dossier. Le citoyen voit ses propres demandes. L’agent voit la file de Casablanca. Le responsable régional ne voit que les dossiers de son territoire. Les équipes techniques voient uniquement les signalements affectés à leur région jusqu’à leur clôture.</p>
 <p>En simulation hors ligne, les participants utilisent un seul téléphone et changent de rôle dans le compte. Le journal reste dans le stockage local de l’appareil. Cette simulation ne nécessite pas de mot de passe et ne synchronise rien avec le serveur.</p>
-<aside><strong>Critère de validation.</strong> Une intervention à Marrakech doit apparaître pour l’équipe 07 et rester inaccessible à l’équipe 12. La décision revient à un agent ou au responsable de cette région. L’habitant peut consulter la chronologie complète après actualisation.</aside>
-<footer>Version 0.5.4 • Répartition des responsabilités <span>08 / 14</span></footer></section><section><header>WATANI <span>08   /   SERVICES ET ACCÈS</span></header>
+<aside><strong>Critère de validation.</strong> Seule une mission de Casablanca affectée à l’équipe 06 doit entrer dans sa file. La décision revient à un agent ou au responsable de cette région. L’habitant peut consulter la chronologie complète après actualisation.</aside>
+<footer>Version 0.5.5 • Répartition des responsabilités <span>08 / 14</span></footer></section><section><header>WATANI <span>08   /   SERVICES ET ACCÈS</span></header>
 <h2>De la demande au projet local</h2>
 <p class="lead">Le catalogue propose deux modes de participation aux habitants.</p>
 <table><tr><th>Canal</th><th>Service</th><th>Action du demandeur</th></tr>
@@ -143,7 +143,7 @@
 <h3>Guide et documents</h3>
 <p>Le guide compare les mots et les groupes de trois caractères aux exemples de chaque démarche. La lecture française ou arabe dépend du moteur vocal. Le portefeuille regroupe les reçus imprimables et les échéances saisies localement. Sur mobile connecté, son ouverture sollicite le verrouillage système.</p>
 <aside><strong>Limites.</strong> Les avis et les projets sont des exercices. Ils n’ont aucune portée officielle. Aucune urgence, dépense réelle ou signature électronique n’est traitée.</aside>
-<footer>Version 0.5.4 • Fonctions citoyennes <span>09 / 14</span></footer></section>
+<footer>Version 0.5.5 • Fonctions citoyennes <span>09 / 14</span></footer></section>
 <section><header>WATANI <span>09   /   CARTE ET INDICATEURS</span></header>
 <h2>Précision et usages de la carte</h2>
 <p class="lead">Les limites administratives servent à orienter les demandes vers une équipe compétente. L’usager vérifie le lieu avant de transmettre le formulaire.</p>
@@ -158,23 +158,23 @@
 <h3>Simulation rurale</h3>
 <p>Pour la route, l’école ou le centre de santé, on choisit un seuil et une réduction hypothétique de distance. Le calcul retient les douars dont la moyenne passe de plus du seuil à une valeur inférieure ou égale. Les distances manquantes sont exclues. La population dénombrée correspond aux habitants des douars retenus.</p>
 <aside><strong>Validation.</strong> Contrôler les points de référence des 1 502 contours, le transfert d’un repère au formulaire et le refus d’une opération hors territoire. Les distances ne représentent pas des temps de trajet ni une prévision d’impact.</aside>
-<footer>Version 0.5.4 • Données et limites <span>10 / 14</span></footer></section><section><header>WATANI <span>10   /   SERVICES ET RESPONSABILITÉS</span></header>
+<footer>Version 0.5.5 • Données et limites <span>10 / 14</span></footer></section><section><header>WATANI <span>10   /   SERVICES ET RESPONSABILITÉS</span></header>
 <h2>Du signalement à la confirmation</h2>
-<p class="lead">Une panne d’éclairage à Marrakech sert de cas pilote. Chaque participant utilise un compte fictif. La répartition des pouvoirs est une hypothèse de projet.</p>
+<p class="lead">Une panne d’éclairage à Casablanca sert de cas pilote. Chaque participant utilise un compte fictif. La répartition des pouvoirs est une hypothèse de projet.</p>
 <h3>Choix du motif</h3>
 <p>Les signalements proposent 17 motifs et « Autre ». Le choix « Éclairage public » oriente le dossier vers l’énergie. Une photo peut compléter le texte. L’adresse et la description restent modifiables avant l’envoi.</p>
 <h3>Périmètres de consultation</h3>
 <table><tr><th>Compte</th><th>Données et actions autorisées</th></tr>
 <tr><td>Citoyen</td><td>Dépôt personnel, justificatif, complément et confirmation ou réouverture motivée d’une intervention validée.</td></tr>
-<tr><td>Agent</td><td>File de coordination nationale et traitement opérationnel. Le périmètre étendu sert à la démonstration.</td></tr>
-<tr><td>Région et province</td><td>Dossiers de leur territoire. Le compte provincial pilote est limité à la préfecture de Marrakech.</td></tr>
-<tr><td>Commune et service</td><td>Dossiers de Marrakech, limités à la voirie, l’eau, la collecte, l’énergie et les autres incidents pour le chef technique.</td></tr>
+<tr><td>Agent</td><td>Traitement des dossiers de la commune de Casablanca.</td></tr>
+<tr><td>Région et province</td><td>Dossiers de leur territoire. Le compte provincial pilote est limité à la préfecture de Casablanca.</td></tr>
+<tr><td>Commune et service</td><td>Dossiers de Casablanca, limités à la voirie, l’eau, la collecte, l’énergie et les autres incidents pour le chef technique.</td></tr>
 <tr><td>Terrain</td><td>Interventions confiées à l’équipe régionale. L’équipe peut joindre une photo à son compte rendu.</td></tr>
 <tr><td>National</td><td>Totaux régionaux et délais sans accès aux dossiers individuels.</td></tr></table>
 <h3>Délais et suivi</h3>
 <p>Après 12 heures pour une priorité haute ou 48 heures pour une priorité normale sans changement de statut, le tableau signale les demandes à revoir. Le délai s’interrompt en attente du citoyen. Une réouverture relance le traitement.</p>
 <aside>Les délais servent à l’exercice. Les responsables consultent la file des retards à l’écran. Aucun envoi automatique à une administration.</aside>
-<footer>Version 0.5.4 • Gestion des dossiers <span>11 / 14</span></footer></section>
+<footer>Version 0.5.5 • Gestion des dossiers <span>11 / 14</span></footer></section>
 <section><header>WATANI <span>11   /   CRITÈRES DE RECETTE</span></header>
 <h2>Usage mobile et simulations</h2>
 <p class="lead">Les fonds de carte représentent des observations géographiques. Les budgets, profils et signalements sont fictifs.</p>
@@ -190,7 +190,7 @@
 <tr><td>Motif libre</td><td>Un nouveau signalement classé « Autre » conserve sa précision après envoi.</td></tr></table>
 <h3>Avant tout déploiement</h3>
 <p>Limiter les données à des exemples. Prévoir une validation métier et linguistique, un hébergement sécurisé, une politique de conservation et des essais sur appareils physiques. La lecture des notifications nécessite l’ouverture de l’application.</p>
-<footer>Version 0.5.4 • Recette mobile <span>12 / 14</span></footer></section><section><header>WATANI <span>12   /   SUIVI CONNECTÉ</span></header>
+<footer>Version 0.5.5 • Recette mobile <span>12 / 14</span></footer></section><section><header>WATANI <span>12   /   SUIVI CONNECTÉ</span></header>
 <h2>Trois espaces autour du même dossier</h2>
 <p class="lead">Une habitante signale une panne de lampadaire. Le service communal et l’équipe technique suivent le même numéro. Leurs échanges internes restent séparés du compte rendu citoyen.</p>
 <h3>Accueil selon le profil</h3>
@@ -198,13 +198,13 @@
 <tr><td>Citoyen</td><td>Déposer, suivre le chantier de son choix, relire ses dossiers via le guide et confirmer ou rouvrir une intervention.</td></tr>
 <tr><td>Coordination</td><td>Consulter les indicateurs de son périmètre, filtrer la file par service et isoler les dossiers hors délai.</td></tr>
 <tr><td>Équipe technique</td><td>Voir les missions par échéance, consulter les consignes, transmettre un compte rendu et, si le lieu est géolocalisé, ouvrir un itinéraire externe.</td></tr>
-<tr><td>Administration nationale</td><td>Comparer les résultats régionaux. Les fiches individuelles et les messages d’équipe restent inaccessibles à ce compte.</td></tr></table>
+<tr><td>Administration nationale</td><td>Consulter les totaux de Casablanca. Les fiches individuelles et les messages d’équipe restent inaccessibles à ce compte.</td></tr></table>
 <h3>Actualisation et confidentialité</h3>
 <p>Une connexion WebSocket authentifiée prévient les écrans en cas de changement. Elle transmet un signal de mise à jour. Chaque écran récupère ensuite les données que l’API autorise. Une note d’équipe ne modifie pas le statut et ne remet pas le délai à zéro.</p>
 <h3>Reprise après une coupure</h3>
 <p>Pour une session déjà ouverte, l’appareil peut conserver un dépôt ou un changement de statut en attente. Chaque dépôt connecté reçoit une clé de requête. Un nouvel envoi avec cette clé et le même compte retrouve la référence initiale. Lors d’un changement de statut, le serveur compare la version de l’historique. Une version périmée impose une relecture.</p>
 <aside><strong>Limite.</strong> Les données d’essai en attente sont conservées en clair sur l’appareil. Seule la simulation locale est conçue pour démarrer hors connexion. La file ne remplace pas une notification système.</aside>
-<footer>Version 0.5.4 • Écrans et synchronisation <span>13 / 14</span></footer></section>
+<footer>Version 0.5.5 • Écrans et synchronisation <span>13 / 14</span></footer></section>
 <section><header>WATANI <span>13   /   PLANIFICATION TERRITORIALE</span></header>
 <h2>Comparer deux implantations</h2>
 <p class="lead">Pour un même budget et une même capacité, quelle population représentent les communes situées à proximité de deux sites envisagés ?</p>
@@ -219,5 +219,5 @@
 <h3>Usages complémentaires</h3>
 <p>Le tableau communal regroupe sept secteurs. Les compteurs dépendent des droits de lecture. Les abonnements aux chantiers sont indépendants des votes.</p>
 <aside>Le modèle ignore le réseau routier, la répartition des habitations et un contour communal absent. Une décision publique nécessiterait une enquête de terrain et une validation des données.</aside>
-<footer>Version 0.5.4 • Cas d’étude <span>14 / 14</span></footer></section></html>
+<footer>Version 0.5.5 • Cas d’étude <span>14 / 14</span></footer></section></html>
 

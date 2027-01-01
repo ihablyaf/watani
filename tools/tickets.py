@@ -26,8 +26,7 @@ with sync_playwright() as p:
         assert not label(title).count()
     click("Accueil")
     click("Signaler")
-    page.get_by_label("Rechercher un territoire").last.fill("Marrakech")
-    click("Marrakech")
+
     frame=page.frame_locator("iframe").last
     frame.locator("#msg").wait_for(state="hidden",timeout=45000)
     frame.locator("canvas").first.tap(position={"x":175,"y":148})
@@ -39,7 +38,7 @@ with sync_playwright() as p:
     click("Autre")
     page.get_by_label("Précisez le motif").last.fill("Banc détérioré")
     point=page.get_by_label("Lieu et repère").last.input_value()
-    assert point.startswith('31.'),point
+    assert point.startswith('33.'),point
     page.get_by_label("Description").last.fill("Le banc à côté du jardin est cassé.")
     click("Garder un brouillon")
     label("Brouillon enregistré sur cet appareil.").wait_for()

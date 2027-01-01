@@ -1,3 +1,5 @@
+import { communeAt } from "../src/geography.js";
+import { casaCases, outsideCasa } from "../src/casablanca.js";
 import { attachLive } from "./live.mjs";
 import { initialBoard, changeBoard, visibleBoard } from "../civic.js";
 import express from "express";
@@ -8,6 +10,8 @@ import villages from "../data/villages.json" with { type: "json" };
 import {
   nextSteps,
   scopes,
+  pilot,
+  demoAccounts,
   roles,
   summary,
   photoOK,
@@ -43,6 +47,8 @@ export function createApi(file = "watani.sqlite") {
     ["cases", "area"],
     ["cases", "village"],
     ["users", "region"],
+    ["users", "demo"],
+    ["cases", "district"],
   ]) {
     if (
       !db
@@ -59,35 +65,65 @@ export function createApi(file = "watani.sqlite") {
       "INSERT INTO users(name,email,role,salt,hash) VALUES(?,?,?,?,?)",
     ).run(name, email, role, salt, scryptSync(password, salt, 64));
   }
-  if (!db.prepare("SELECT id FROM users").get()) {
-    add("Salma Amrani", "salma@watani.test", "Watani26!", "citoyen");
-    add("Yassine Idrissi", "agent@watani.test", "Watani26!", "agent");
-  }
-  for (let i = 1; i <= 12; i++) {
-    const region = String(i).padStart(2, "0");
-    const chief = "region" + region + "@watani.test";
-    if (!db.prepare("SELECT id FROM users WHERE email=?").get(chief)) {
-      add(
-        "Coordination " + places[region].name,
-        chief,
-        "Watani26!",
-        "responsable",
+  // Keep old records and foreign keys intact. Only the eight demo accounts are enabled.
+  transaction(() => {
+    db.exec("CREATE TABLE IF NOT EXISTS demo_seed(name TEXT PRIMARY KEY)");
+    const actors = {};
+    for (const [role, address] of Object.entries(demoAccounts)) {
+      const email = address + "@watani.test";
+      let u = db.prepare("SELECT id,role FROM users WHERE email=?").get(email);
+      if (!u) {
+        const name =
+          role === "citoyen"
+            ? "Salma Amrani"
+            : role === "agent"
+              ? "Yassine Idrissi"
+              : roles[role] + " · Casablanca";
+        add(name, email, "Watani26!", role);
+        u = db.prepare("SELECT id,role FROM users WHERE email=?").get(email);
+      }
+      if (u.role !== role) throw Error("Conflit de rôle pour " + email);
+      db.prepare("UPDATE users SET region=?,demo='casa' WHERE id=?").run(
+        scopes[role],
+        u.id,
       );
-      db.prepare("UPDATE users SET region=? WHERE email=?").run(region, chief);
+      actors[role] = u.id;
     }
-    const email = "terrain" + region + "@watani.test";
-    if (!db.prepare("SELECT id FROM users WHERE email=?").get(email)) {
-      add("Équipe " + places[region].name, email, "Watani26!", "technicien");
-      db.prepare("UPDATE users SET region=? WHERE email=?").run(region, email);
+    db.exec(`UPDATE users SET demo='retired' WHERE role IN ('technicien','responsable')
+    AND (email GLOB 'terrain[0-9][0-9]@watani.test' OR email GLOB 'region[0-9][0-9]@watani.test')
+    AND demo IS NULL;
+    DELETE FROM sessions WHERE uid IN (SELECT id FROM users WHERE demo='retired');`);
+    if (
+      db
+        .prepare(
+          "INSERT OR IGNORE INTO demo_seed(name) VALUES('casablanca-v1')",
+        )
+        .run().changes
+    ) {
+      for (const c of casaCases()) {
+        const { lastInsertRowid: id } = db
+          .prepare(
+            "INSERT INTO cases(uid,kind,topic,place,details,area,status,priority,district,receipt) VALUES(?,?,?,?,?,?,?,?,?,?)",
+          )
+          .run(
+            actors.citoyen,
+            c.kind,
+            c.topic,
+            c.place,
+            c.details,
+            pilot,
+            c.status,
+            c.priority,
+            c.district,
+            random(),
+          );
+        for (const e of c.history)
+          db.prepare(
+            "INSERT INTO events(cid,actor,status,note,at) VALUES(?,?,?,?,?)",
+          ).run(id, actors[e.role], e.status, e.note, e.at);
+      }
     }
-  }
-  for (const [role, scope] of Object.entries(scopes)) {
-    const email = role + "@watani.test";
-    if (!db.prepare("SELECT id FROM users WHERE email=?").get(email)) {
-      add(roles[role], email, "Watani26!", role);
-      db.prepare("UPDATE users SET region=? WHERE email=?").run(scope, email);
-    }
-  }
+  });
   function record(cid, actor, status, note, photo = null) {
     db.prepare(
       "INSERT INTO events(cid,actor,status,note,at,photo) VALUES(?,?,?,?,?,?)",
@@ -128,6 +164,7 @@ export function createApi(file = "watani.sqlite") {
     const user = db.prepare("SELECT * FROM users WHERE email=?").get(address);
     if (
       !user ||
+      user.demo === "retired" ||
       !timingSafeEqual(user.hash, scryptSync(password, user.salt, 64))
     )
       return reject(res, "Identifiants incorrects.", 401);
@@ -144,10 +181,11 @@ export function createApi(file = "watani.sqlite") {
     req.token = req.get("Authorization")?.split(" ")[1] || "";
     req.user = db
       .prepare(
-        "SELECT id,name,email,role,region FROM users JOIN sessions ON uid=id WHERE token=? AND expiry>?",
+        "SELECT id,name,email,role,region,demo='casa' AS casaDemo FROM users JOIN sessions ON uid=id WHERE token=? AND expiry>?",
       )
       .get(req.token, Date.now());
     if (!req.user) return reject(res, "Reconnectez-vous pour continuer.", 401);
+    req.user.casaDemo = !!req.user.casaDemo;
     next();
   });
   app.post("/api/logout", (req, res) => {
@@ -174,8 +212,10 @@ export function createApi(file = "watani.sqlite") {
     if (typeof code !== "string" || !/^[a-f0-9]{48}$/.test(code))
       return reject(res, "Code invalide.");
     const item = db
-      .prepare("SELECT id,status FROM cases WHERE receipt=?")
-      .get(code);
+      .prepare(
+        "SELECT id,status FROM cases WHERE receipt=? AND (?=0 OR area=?)",
+      )
+      .get(code, Number(req.user.casaDemo), pilot);
     if (!item) return reject(res, "Reçu inconnu.", 404);
     res.json(item);
   });
@@ -197,9 +237,9 @@ export function createApi(file = "watani.sqlite") {
     if (user.role === "national") {
       const rows = db
         .prepare(
-          "SELECT c.id,c.area,c.status,c.priority,max(e.at) at FROM cases c JOIN events e ON c.id=e.cid GROUP BY c.id",
+          "SELECT c.id,c.area,c.status,c.priority,max(e.at) at FROM cases c JOIN events e ON c.id=e.cid WHERE (?=0 OR c.area=?) GROUP BY c.id",
         )
-        .all();
+        .all(Number(user.casaDemo), pilot);
       return res.json({
         user,
         cases: [],
@@ -240,7 +280,7 @@ export function createApi(file = "watani.sqlite") {
       place,
       details,
 
-      area = null,
+      area = req.user.casaDemo ? pilot : null,
       village = null,
     } = req.body || {};
     const request = req.body?.request;
@@ -252,7 +292,9 @@ export function createApi(file = "watani.sqlite") {
         .get(req.user.id, request);
       if (earlier) return res.status(201).json({ id: earlier.cid });
     }
-    const error = checkNew(req.body || {}, places, villages);
+    if (req.user.casaDemo && (area !== pilot || outsideCasa(place, communeAt)))
+      return reject(res, "La démo est limitée à Casablanca.");
+    const error = checkNew({ ...req.body, area }, places, villages);
     if (error) return reject(res, error);
     let id;
     transaction(() => {

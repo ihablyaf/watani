@@ -1,27 +1,18 @@
-import { View, usePrefs } from "./settings";
+import { View } from "./settings";
 import { roles, scopes } from "../workflow";
 import React, { useState } from "react";
-import {} from "react-native";
+
 import { useApp } from "./session";
 import { T, Btn, card, grey } from "./ui";
-import places from "../data/places.json";
+
 import { casa } from "./casablanca";
 import { api, save } from "./client";
-export function regionFor(role) {
-  return ["commune", "chef"].includes(role)
-    ? casa
-    : role === "province"
-      ? casa.slice(0, 6)
-      : ["responsable", "technicien"].includes(role)
-        ? "06"
-        : "";
-}
-
+export const regionFor = (role) => scopes[role] || "";
 export function useCasa(nav) {
   const { token, run, refresh, user } = useApp();
   return (role) =>
     run(async () => {
-      if (user && !user.casaDemo) return;
+      if (user && !user.local) return;
       const session = "local:" + role + ":" + regionFor(role) + ":casa";
       await save(session);
       token.current = session;
@@ -50,6 +41,12 @@ export function StartCasa({ nav }) {
       />
       <Btn
         light
+        icon="users"
+        title="Comptes connectés à Casablanca"
+        on={() => nav.navigate("Connexion")}
+      />
+      <Btn
+        light
         title="Rôles et permissions"
         icon="users"
         on={() => nav.navigate("Rôles")}
@@ -58,32 +55,32 @@ export function StartCasa({ nav }) {
   );
 }
 export function Workshop({ nav, params = {} }) {
-  const { token, run, refresh, user, cases } = useApp();
-  const [show, expand] = useState(false);
+  const { token, run, refresh, user } = useApp();
   const [confirm, ask] = useState(false);
-  const demo = user?.casaDemo;
-  const change = (role, region = "") =>
+  const change = (role) =>
     run(async () => {
-      token.current = "local:" + role + ":" + region + (demo ? ":casa" : "");
-      await save(token.current);
+      const session = "local:" + role + ":" + regionFor(role) + ":casa";
+      await save(session);
+      token.current = session;
       await refresh();
       nav.reset({ index: 0, routes: [{ name: "Accueil" }] });
-      if (params.next && role === "citoyen")
+      if (
+        params.next &&
+        role === "citoyen" &&
+        (!params.params?.area || params.params.area === casa)
+      )
         nav.navigate(params.next, params.params);
     });
-  const region = demo
-    ? "06"
-    : cases.find((c) => c.area && c.status === "Affecté")?.area.slice(0, 2);
   return (
     <View style={card}>
       <T b size={19}>
-        {demo ? "Démo Casablanca" : "Simulation hors ligne"}
+        Casablanca · Simulation locale
       </T>
       <T size={14} color={grey}>
-        Testez les différents rôles sur ce téléphone. Les dossiers fictifs
-        restent sur l’appareil, séparés du serveur.
+        Les huit profils utilisent les mêmes dossiers sur cet appareil. Cette
+        simulation reste séparée du serveur partagé.
       </T>
-      {demo && (
+      {user?.local && (
         <>
           <Btn
             title="Carte de Casablanca"
@@ -129,55 +126,20 @@ export function Workshop({ nav, params = {} }) {
           on={() => change("agent")}
         />
       )}
-      {Object.entries(
-        demo
-          ? { ...scopes, province: casa.slice(0, 6), commune: casa, chef: casa }
-          : scopes,
-      ).map(([role, k]) => (
-        <Btn
-          key={role}
-          light
-          title={roles[role] + (k ? " · " + places[k].name : "")}
-          on={() => change(role, k || "")}
-        />
-      ))}
-      {region && (
-        <Btn
-          title={"Équipe " + region + " · " + places[region].name}
-          on={() => change("technicien", region)}
-        />
-      )}
-      <Btn
-        light
-        title={show ? "Masquer les équipes" : "Équipes techniques"}
-        icon="tool"
-        on={() => expand(!show)}
-      />
-      <Btn
-        light
-        title="Responsables régionaux"
-        icon="briefcase"
-        on={() => expand(show === "chief" ? false : "chief")}
-      />
-      {show &&
-        Object.keys(places)
-          .filter((k) => k.length === 2 && (!demo || k === "06"))
-          .sort()
-          .map((k) => (
-            <Btn
-              light
-              key={k}
-              title={
-                (show === "chief" ? "Responsable " : "Équipe ") +
-                k +
-                " · " +
-                places[k].name
-              }
-              on={() =>
-                change(show === "chief" ? "responsable" : "technicien", k)
-              }
-            />
-          ))}
+      {["technicien", "chef", "commune", "province", "responsable", "national"]
+        .filter((r) => r !== user?.role)
+        .map((role) => (
+          <Btn
+            key={role}
+            light
+            title={
+              role === "technicien"
+                ? "Équipe 06 · Casablanca-Settat"
+                : roles[role]
+            }
+            on={() => change(role)}
+          />
+        ))}
     </View>
   );
 }

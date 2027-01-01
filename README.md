@@ -1,4 +1,4 @@
-# WATANI • version mobile 0.5.4
+# WATANI • version mobile 0.5.5
 
 Prototype étudiant indépendant de services publics fictifs. Ne saisir aucune donnée réelle.
 
@@ -7,6 +7,12 @@ Prototype étudiant indépendant de services publics fictifs. Ne saisir aucune d
 Depuis l’accueil déconnecté ou depuis Compte, ouvrir **Rôles et permissions**. Sélectionner un profil et faire défiler les six cas de Casablanca. Ces exemples fixes permettent de comparer chaque rôle au même stade, même après avoir modifié les dossiers de la démo. Le guide utilise les fonctions de lecture et de transition de `workflow.js`. Le bouton pour essayer un rôle est réservé à l’entrée dans la simulation et aux sessions Casablanca. Il ne modifie pas les droits des comptes du serveur.
 
 [Fiche des huit profils](docs/Roles-Watani.pdf) · [Capture au format téléphone](docs/web/roles.png). Pour contrôler les 48 combinaisons des profils et des exemples avec Edge et Playwright, lancer `python tools/roles.py` après démarrage de la version web sur le port 4200.
+
+## Comptes de démonstration · Casablanca
+
+[Fiche des huit accès pour la soutenance](docs/Comptes-Casablanca.pdf)
+
+Choisir **Comptes connectés à Casablanca** puis toucher un profil sous le formulaire. Le serveur est nécessaire pour les données partagées. Les huit accès sont publics et réservés aux exercices avec des données fictives. Sur un téléphone sans accès au serveur, choisir **Démo Casablanca**. Le périmètre des comptes de démonstration est la commune de Casablanca, y compris pour les profils de la région 06. L’atlas reste national.
 
 ## Démo Casablanca à sept personnes
 
@@ -20,9 +26,13 @@ L’accueil change avec le rôle. Ouvrir des fenêtres ou profils de navigateur 
 
 | Profil de test | E-mail | Manipulation |
 | --- | --- | --- |
-| Citoyen | salma@watani.test | Signaler une panne à Marrakech, puis suivre la réponse |
+| Citoyen | salma@watani.test | Signaler une panne à Casablanca, puis suivre la réponse |
 | Agent | agent@watani.test | Prendre en charge, écrire une note interne et affecter à l’équipe |
-| Technicien | terrain07@watani.test | Démarrer la mission puis transmettre un compte rendu |
+| Technicien | terrain06@watani.test | Démarrer la mission puis transmettre un compte rendu |
+| Chef technique | chef@watani.test | Contrôler une intervention |
+| Responsable communal | commune@watani.test | Traiter une demande communale |
+| Responsable provincial | province@watani.test | Examiner les dossiers de la préfecture |
+| Responsable régional | region06@watani.test | Suivre les projets et les délais |
 | National | national@watani.test | Consulter les indicateurs régionaux sans fiche nominative |
 
 Mot de passe de démonstration commun `Watani26!`. Après le contrôle de l’agent, le citoyen peut confirmer ou rouvrir le dossier. Pour reproduire une coupure, interrompre le réseau du navigateur du technicien après ouverture du dossier et avant envoi du compte rendu. Le rétablir en laissant l’application ouverte. La reprise est tentée toutes les huit secondes lorsqu’un envoi est en attente, ainsi qu’à la reconnexion. Une action sur un historique périmé est conservée pour relecture. Une fois l’information reprise, la retirer de la file locale. Le stockage temporaire est en clair et réservé à des essais fictifs.
@@ -48,7 +58,7 @@ L’application utilise uniquement des données d’exercice. **Carte → Explor
 
 **Réglages** permet de tester le mode sombre, la taille du texte et les traductions partielles de la navigation. **Notifications** rassemble l’historique des dossiers visibles et les publications. Synchronisation pendant la session, sans notification système. Dans **Monde rural**, comparer le coût de deux scénarios par habitant des douars qui franchiraient le seuil.
 
-Les identifiants supplémentaires sont `national@watani.test`, `province@watani.test`, `commune@watani.test` et `chef@watani.test`. Mot de passe fictif commun `Watani26!`. Le national reçoit uniquement des agrégats du suivi. Les trois autres comptes portent sur le pilote de Marrakech. L’agent de coordination conserve un accès opérationnel étendu pour la démo. Dans le portefeuille, les QR de nouveaux dossiers connectés renvoient des codes à copier dans **Compte**. Un tiers connecté qui dispose du code peut lire la référence et l’état. Utiliser une base de test et des images sans personne identifiable.
+Les huit comptes connectés partagent les dossiers de Casablanca selon leurs droits. Le profil national ne voit que des totaux. Dans le portefeuille, les QR de nouveaux dossiers connectés renvoient des codes à copier dans **Compte**. Un tiers connecté qui dispose du code peut lire la référence et l’état. Utiliser une base de test et des images sans personne identifiable.
 
 [Présentation orale pour sept personnes](docs/Soutenance.md) · [Recette](docs/Recette-mobile.md) · [Répartition](docs/Plan-equipe.md)
 
@@ -68,10 +78,10 @@ Les identifiants supplémentaires sont `national@watani.test`, `province@watani.
 
 Ouvrir **Carte**. Toucher une région, une province puis une commune, ou rechercher un nom en français ou en arabe. Les douars se recherchent en arabe. La position précise du douar n’est pas disponible. Le relief représente le terrain à l’échelle nationale et devient approximatif au niveau local. Voir [les sources géographiques](data/README.md).
 
-1. Rechercher Marrakech et choisir la commune. Toucher **Signaler un problème** puis **Citoyen** dans la simulation hors ligne.
+1. Rechercher Casablanca et choisir la commune. Toucher **Signaler un problème** puis **Citoyen** dans la simulation hors ligne.
 2. Décrire une panne et envoyer le signalement. Le bandeau de simulation en haut ouvre le sélecteur de rôles.
 3. Passer à **Agent de coordination**, ouvrir le dossier, le prendre en charge et transmettre une consigne.
-4. Passer à **Équipe 07 · Marrakech-Safi**, démarrer l’intervention et transmettre un compte rendu.
+4. Passer à **Équipe 06 · Casablanca-Settat**, démarrer l’intervention et transmettre un compte rendu.
 5. Repasser au rôle agent et valider le travail ou le renvoyer à l’équipe. En mode citoyen, lire le résultat dans Suivi.
 
 La simulation n’accède à aucun service distant. Son stockage en clair est réservé aux données fictives. Le changement de rôle est libre uniquement dans cette simulation. La déconnexion permet de revenir aux comptes du serveur.
@@ -89,14 +99,7 @@ npm run api
 
 Ouvrir http://localhost:4200 dans deux profils de navigateur. La commande de compilation produit la version Web dans dist. Relancer cette commande après modification de l’interface. Le serveur crée watani.sqlite au premier démarrage. Le fichier reste hors de Git.
 
-| Rôle | Adresse | Mot de passe de démonstration |
-| --- | --- | --- |
-| Citoyen | salma@watani.test | Watani26! |
-| Agent | agent@watani.test | Watani26! |
-| Technicien Marrakech-Safi | terrain07@watani.test | Watani26! |
-| Responsable Marrakech-Safi | region07@watani.test | Watani26! |
-
-Les comptes terrain01 à terrain12 et region01 à region12 suivent la numérotation des régions. Chaque équipe ne reçoit que les interventions techniques de sa région aux statuts Affecté, Intervention ou À contrôler. La vérification des accès se fait sur le serveur.
+Les comptes de démonstration figurent dans le tableau en tête de ce document. Les anciens profils régionaux hors Casablanca ne permettent plus la connexion. Les dossiers antérieurs restent en base. Les six exemples connectés sont créés une seule fois, indépendamment des six exemples locaux.
 
 ## Démonstration
 

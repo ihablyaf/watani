@@ -27,12 +27,12 @@ const profiles = {
   agent: [
     "clipboard",
     "Coordination",
-    "Tous les dossiers de la simulation",
+    "Dossiers de Casablanca",
     [
       ...territoryActions,
       "Publier des avis et gérer les budgets et l’avancement des projets.",
     ],
-    "L’accès de cet agent couvre toutes les régions dans le prototype.",
+    "Le compte de démonstration est limité à Casablanca.",
   ],
   technicien: [
     "tool",
@@ -81,8 +81,8 @@ const profiles = {
     "National",
     "Indicateurs agrégés par région",
     [
-      "Comparer les volumes de dossiers, les retards et les résolutions.",
-      "Repérer les régions à examiner depuis le tableau de pilotage.",
+      "Consulter les volumes de dossiers, les retards et les résolutions.",
+      "La démo nationale présente uniquement les données de Casablanca.",
     ],
     "Aucun accès aux fiches individuelles ni aux notes internes.",
   ],
@@ -95,7 +95,8 @@ export function RoleGuide({ nav, open }) {
   const [index, select] = useState(0);
   const [icon, , scope, actions, limit] = profiles[selected];
   const current = user?.role === selected;
-  const territory = current && places[user.region]?.name;
+  const territory =
+    current && (user.casaDemo ? "Casablanca" : places[user.region]?.name);
   const example = samples[index];
   const actor = {
     role: selected,
@@ -201,7 +202,7 @@ export function RoleGuide({ nav, open }) {
               }
             />
           ) : (
-            (!user || user.casaDemo) && (
+            (!user || user.local) && (
               <Btn
                 title="Essayer ce rôle à Casablanca"
                 icon="play"

@@ -2,6 +2,8 @@
 import { initialBoard, changeBoard, visibleBoard } from "../civic";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
+  scopes,
+  pilot,
   canRead,
   checkNew,
   checkNote,
@@ -12,18 +14,20 @@ import {
 } from "../workflow";
 import places from "../data/places.json";
 import villages from "../data/villages.json";
-import { casaCases } from "./casablanca";
+import { communeAt } from "./geography";
+import { casaCases, outsideCasa } from "./casablanca";
 export async function simulate(path, token, body) {
-  const [_, role, region, scenario] = token.split(":");
-  const casaDemo = scenario === "casa";
-  const key = casaDemo ? "watani-casa-v1" : "watani-workshop-v1";
-  const boardKey = casaDemo ? "demo-board-casa" : "demo-board";
+  const [, role] = token.split(":");
+  const region = scopes[role] || "";
+  const casaDemo = true;
+  const key = "watani-casa-v1";
+  const boardKey = "demo-board-casa";
   const user = {
     local: true,
     casaDemo,
     role,
     region,
-    id: "local-" + role + region + (casaDemo ? "-casa" : ""),
+    id: "local-" + role + region + "-casa",
     name:
       role === "citoyen"
         ? "Salma Amrani"
@@ -33,7 +37,7 @@ export async function simulate(path, token, body) {
     email: "Données enregistrées sur cet appareil",
   };
   let cases = JSON.parse(await AsyncStorage.getItem(key));
-  if (casaDemo && (!cases || path === "restart-casa")) {
+  if (!cases || path === "restart-casa") {
     cases = casaCases();
     await AsyncStorage.setItem(key, JSON.stringify(cases));
     if (path === "restart-casa") return {};
@@ -53,7 +57,10 @@ export async function simulate(path, token, body) {
     return {
       user,
 
-      stats: role === "national" ? summary(cases) : undefined,
+      stats:
+        role === "national"
+          ? summary(cases.filter((c) => c.area === pilot))
+          : undefined,
       board: visibleBoard(board, user),
       cases: cases
         .filter((c) => canRead(user, c))
@@ -63,6 +70,12 @@ export async function simulate(path, token, body) {
     };
   if (path === "logout") return {};
   if (path === "cases") {
+    if (
+      (body.area && body.area !== pilot) ||
+      outsideCasa(body.place, communeAt)
+    )
+      throw Error("La démo est limitée à Casablanca.");
+    body = { ...body, area: pilot };
     const error = checkNew(body, places, villages);
     if (role !== "citoyen" || error) throw Error(error || "Accès refusé.");
     const id = cases.length + 1;

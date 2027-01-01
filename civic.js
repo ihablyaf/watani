@@ -1,4 +1,4 @@
-import { photoOK } from "./workflow.js";
+import { photoOK, pilot } from "./workflow.js";
 // Projets d'exercice, sans lien avec une opération publique réelle.
 export function initialBoard() {
   const areas = [
@@ -45,12 +45,14 @@ export function initialBoard() {
   }));
 }
 export function visibleBoard(board, user) {
-  return board.map(({ voters, followers = [], ...item }) => ({
-    ...item,
-    following: followers.includes(user.id),
-    count: voters.length,
-    voted: voters.includes(user.id),
-  }));
+  return board
+    .filter((x) => !user.casaDemo || x.area === pilot)
+    .map(({ voters, followers = [], ...item }) => ({
+      ...item,
+      following: followers.includes(user.id),
+      count: voters.length,
+      voted: voters.includes(user.id),
+    }));
 }
 export function changeBoard(board, user, input, places) {
   const { action, id, title, area, type, budget, spent, progress, note } =
@@ -59,7 +61,9 @@ export function changeBoard(board, user, input, places) {
     typeof v === "string" && v.trim().length >= n && v.trim().length <= max;
   const manager = user.role === "agent" || user.role === "responsable";
   const territory = (k) =>
-    user.role === "agent" || (!!user.region && k.startsWith(user.region + "."));
+    (!user.casaDemo || k === pilot) &&
+    (user.role === "agent" ||
+      (!!user.region && k.startsWith(user.region + ".")));
   if (!photoOK(input?.photo)) return "Image de chantier invalide.";
   const event = {
     photo: input?.photo || null,
@@ -113,7 +117,9 @@ export function changeBoard(board, user, input, places) {
     });
     return;
   }
-  const item = board.find((i) => i.id === id);
+  const item = board.find(
+    (i) => i.id === id && (!user.casaDemo || i.area === pilot),
+  );
   if (
     item &&
     action === "follow" &&

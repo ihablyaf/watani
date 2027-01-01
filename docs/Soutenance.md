@@ -1,18 +1,18 @@
 # WATANI · Soutenance en français
 
-**Durée proposée de 12 minutes, démonstration comprise.** Préparer deux sessions séparées sur la même API pour montrer un dossier partagé. Sur un seul téléphone, choisir la simulation locale et changer de rôle via le bandeau. Le QR de contrôle nécessite le serveur. Utiliser des données fictives. Les temps incluent la manipulation des écrans.
+**Durée proposée de 12 minutes, démonstration comprise.** Préparer trois sessions séparées sur la même API pour montrer un dossier partagé. Sur un seul téléphone, choisir la simulation locale et changer de rôle via le bandeau. Le QR de contrôle nécessite le serveur. Utiliser des données fictives. Les temps incluent la manipulation des écrans.
 
 ## 1 · Identité et accès, de 0 à 1 min 20
 
 *Afficher l’accueil, les réglages, puis le compte de Salma.*
 
-Un lampadaire est en panne près d’une école à Marrakech. Une habitante veut le signaler. Comment peut-elle savoir quel service a reçu sa demande et si quelqu’un est intervenu ? C’est la question qui a guidé notre projet.
+Un lampadaire est en panne près d’une école à Casablanca. Une habitante veut le signaler. Comment peut-elle savoir quel service a reçu sa demande et si quelqu’un est intervenu ? C’est la question qui a guidé notre projet.
 
 WATANI est un prototype étudiant de services locaux. On peut consulter la carte sans compte. Pour déposer un dossier, on se connecte. Chaque habitant retrouve ses propres demandes. Les agents disposent de comptes distincts. Sur la version connectée, le serveur vérifie les droits à chaque opération.
 
 ## 2 · Cartographie, de 1 min 20 à 3 min
 
-*Ouvrir Carte. Chercher Marrakech, sélectionner la commune, zoomer et toucher une rue. Ouvrir Comparer, déplacer le curseur des mosaïques de 2018 et 2024, puis revenir au plan.*
+*Ouvrir Carte. Chercher Casablanca, sélectionner la commune, zoomer et toucher une rue. Ouvrir Comparer, déplacer le curseur des mosaïques de 2018 et 2024, puis revenir au plan.*
 
 La carte rassemble douze régions, 75 provinces et préfectures et 1 503 communes. Nous disposons de contours pour 1 502 communes. Lorsqu’un contour manque, l’application montre la province et le signale. Les noms des douars permettent de retrouver leur commune, sans inventer de coordonnées précises.
 
@@ -28,7 +28,7 @@ La priorité haute déclenche un indicateur de retard après douze heures sans m
 
 ## 4 · Intervention, de 4 min 30 à 7 min
 
-*Passer au compte communal de Marrakech. Observer la file en direct, prendre en charge le dossier puis donner la consigne « Vérifier le luminaire ». Passer à l’équipe 07, démarrer et envoyer le compte rendu « Ampoule remplacée ». Faire valider le résultat par le compte communal. Revenir au citoyen et observer le nouveau statut.*
+*Passer au compte communal de Casablanca. Observer la file en direct, prendre en charge le dossier puis donner la consigne « Vérifier le luminaire ». Passer à l’équipe 06, démarrer et envoyer le compte rendu « Ampoule remplacée ». Faire valider le résultat par le compte communal. Revenir au citoyen et observer le nouveau statut.*
 
 La commune peut examiner ce dossier parce qu’il concerne son territoire. Le chef technique voit les catégories de son service. L’équipe de terrain reçoit les interventions affectées à sa région. Elle peut joindre une preuve de réalisation. Une autre personne contrôle le résultat. Les agents peuvent échanger des notes internes qui restent distinctes du compte rendu visible par le citoyen.
 
@@ -54,7 +54,7 @@ Le volet collectif permet de consulter des projets et des avis. Un habitant peut
 
 *Ouvrir Pilotage avec le compte national. Afficher les totaux, puis montrer le rapport de tests.*
 
-Le tableau national donne le nombre de dépôts, de résolutions et de retards par région. Ce compte n’accède ni aux photos ni aux noms des habitants. Le rôle distinct de coordination conserve une vue opérationnelle large pour la démonstration.
+Le tableau national donne le nombre de dépôts, de résolutions et de retards à Casablanca. Ce compte n’accède ni aux photos ni aux noms des habitants. Le rôle distinct de coordination conserve une vue des dossiers de Casablanca pour la démonstration.
 
 Nous avons testé les droits d’accès, les transitions, les motifs et les budgets. La version connectée utilise une API Node et SQLite. Un signal WebSocket demande aux écrans de relire les données autorisées. Nous avons aussi interrompu le réseau du technicien et vérifié la transmission du compte rendu à la reconnexion. La simulation conserve ses dossiers sur un seul appareil. Les deux espaces restent séparés.
 

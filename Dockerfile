@@ -11,7 +11,8 @@ ENV NODE_ENV=production HOST_IP=0.0.0.0 WATANI_DB=/storage/watani.sqlite
 COPY package*.json ./
 RUN npm ci --omit=dev --no-audit && mkdir /storage && chown node:node /storage
 COPY server ./server
-COPY data/places.json data/villages.json ./data/
+COPY src/casablanca.js src/geography.js ./src/
+COPY data/places.json data/villages.json data/shapes.json ./data/
 COPY civic.js workflow.js ./
 COPY --from=web /watani/dist ./dist
 USER node

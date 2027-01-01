@@ -14,7 +14,7 @@ import {
   SymbolBox,
 } from "./ui";
 import { useApp } from "./session";
-import { deadline } from "../workflow";
+import { deadline, pilot } from "../workflow";
 import places from "../data/places.json";
 import services from "./services";
 import { initialBoard } from "../civic";
@@ -97,7 +97,7 @@ export function City({ open, params }) {
           {group.length} dossiers ·{" "}
           {openCases.filter((c) => deadline(c).late).length} hors délai
         </T>
-        {!agent && (
+        {!agent && (!user?.casaDemo || area === pilot) && (
           <Btn
             title={services[id][2]}
             on={() => open("Demande", { kind: id, area })}

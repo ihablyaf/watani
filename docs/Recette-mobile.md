@@ -1,6 +1,10 @@
-# WATANI 0.5.4 • Rapport de tests
+# WATANI 0.5.5 • Rapport de tests
 
 La vérification porte sur le prototype local et utilise uniquement des données fictives. Les tests REST créent une base SQLite en mémoire, indépendante des dossiers de démonstration.
+
+## Comptes de Casablanca · version 0.5.5
+
+Le test `python tools/comptes.py` ouvre les huit profils dans Edge, avec déconnexion entre les sessions. Sur le jeu initial, le citoyen, l’agent, les trois responsables et le chef technique reçoivent chacun six dossiers. Le technicien accède à trois missions et le profil national ne reçoit que les statistiques. Les tests de transmission en direct, de changement de rôle local et de création de ticket sont passés.
 
 ## Parcours web de la version 0.5.4
 
@@ -8,22 +12,22 @@ Sur Edge au format téléphone, le test `tools/tickets.py` vérifie les neuf ser
 
 ## Tests automatisés de l’API et des données
 
-Les seize tests sont passés avec la commande `npm test` depuis la racine du projet.
+Les dix-sept tests sont passés avec la commande `npm test` depuis la racine du projet.
 
 | Essai | Résultat observé |
 | --- | --- |
 | Périmètres, confirmation et reprise | Les comptes pilotes refusent un dossier d’une autre région. Une demande technique rouverte a été validée puis confirmée. Le compte national reçoit des totaux sans dossier. |
-| Extension du catalogue et des projets | Le 21e service est accepté, le suivant est refusé. Une date de livraison impossible est rejetée. |
+| Extension du catalogue et des projets | Les neuf services actifs sont conservés. Une date de livraison impossible est rejetée. |
 | Identité | La lecture sans session et le mot de passe erroné ont été refusés. |
 | Dossiers | Un autre citoyen ne voit pas le dossier. Une réponse à la demande de complément conserve la référence. La clôture bloque les transitions suivantes. |
 | Retrait du catalogue | Les douze anciens types de demande ont tous été refusés par le serveur. |
 | Motif | Le dépôt sans motif est refusé. Le choix « Autre » avec précision est affiché dans le dossier. |
 | Validation | Un type de service inconnu a été rejeté. Après déconnexion, la session a cessé de fonctionner. |
 | Atlas | Le répertoire contient 12 régions, 75 provinces et préfectures, 1 503 communes et 33 189 douars. Le contrôle signale un unique contour communal absent, celui de Sidi Mohamed Benmansour. |
-| Affectation | Un dossier à Marrakech est transmis à l’équipe 07. L’équipe 12 ne voit pas ce dossier et ne peut pas y intervenir. Le technicien ne peut pas valider son propre travail. L’agent peut demander une reprise puis clôturer. |
+| Affectation | Le technicien 06 démarre une intervention à Casablanca mais ne peut pas la valider lui-même. |
 | Coordonnées | La recherche locale retrouve la commune de chacun des 1 502 points d’ancrage, reconnaît un point de Marrakech et rejette un point extérieur. Ce contrôle vérifie la cohérence interne des données et ne certifie pas les frontières. |
 | Projets | La publication hors région, le dépassement budgétaire, le recul de progression et la participation après clôture ont été refusés. La réponse de l’API masque les identifiants des soutiens. |
-| Responsable régional | Une fuite à Marrakech apparaît pour la région 07 et son équipe après affectation. La région 04 ne peut ni consulter ni modifier ce dossier. |
+| Responsable régional | Les dossiers extérieurs à Casablanca sont exclus, y compris les autres communes de la région 06. |
 
 ## Navigation tactile dans le navigateur
 
@@ -87,6 +91,6 @@ Les captures de ces essais sont dans [web/v05](web/v05). Le contrôle des coupur
 
 ## Contrôles finaux de la version 0.5
 
-Le test `python tools/activity.py` dépose une demande géolocalisée fictive à Marrakech, ouvre la couche Activité et retrouve son détail en sélectionnant le marqueur puis la référence. Le test à quatre comptes vérifie aussi que l’en-tête affiche « Envoi en attente » pendant la coupure.
+Le test `python tools/activity.py` dépose une demande géolocalisée fictive à Casablanca, ouvre la couche Activité et retrouve le dossier du Maârif en sélectionnant le premier marqueur. Le test à quatre comptes vérifie aussi que l’en-tête affiche « Envoi en attente » pendant la coupure.
 
 L’APK 0.5.0 a été installé sur l’émulateur Android API 37. Pendant le démarrage à froid de l’émulateur, le lanceur et l’interface système ont temporairement demandé de patienter. Le comparateur de sites a affiché le résultat attendu pour Marrakech. La dernière compilation, après correction du libellé de synchronisation, a été réinstallée et lancée. Le passage du citoyen vers l’agent de coordination a conservé la même demande de voirie en simulation locale. Retour au profil citoyen vérifié. [Captures Android](android/v05). La coupure réseau à quatre comptes a été vérifiée sur le Web, pas sur Android.

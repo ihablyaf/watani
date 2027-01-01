@@ -2,7 +2,7 @@ import { StaffNotes } from "./dispatch";
 import { requestId } from "./live";
 import { View, usePrefs } from "./settings";
 import { Attach, Proof } from "./evidence";
-import { technical, topics, activeKinds, deadline } from "../workflow";
+import { technical, topics, activeKinds, deadline, pilot } from "../workflow";
 import { Chips } from "./territory";
 import React, { useState, useEffect } from "react";
 import { Image, useWindowDimensions } from "react-native";
@@ -27,11 +27,17 @@ import services from "./services";
 import { api } from "./client";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 export function Form({
-  params: { kind: initialKind, area = null, village = null, point = "" },
+  params: {
+    kind: initialKind,
+    area: requestedArea = null,
+    village = null,
+    point = "",
+  },
   nav,
   home,
 }) {
   const { user, run, refresh, busy, agent } = useApp();
+  const area = requestedArea || (user?.casaDemo ? pilot : null);
   const [photo, image] = useState(null),
     [priority, rank] = useState("Normale");
   const { send } = useApp();

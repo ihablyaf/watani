@@ -1,5 +1,5 @@
 import { View, usePrefs } from "./settings";
-import { deadline, roles } from "../workflow";
+import { deadline, roles, pilot } from "../workflow";
 import { Attach, Proof } from "./evidence";
 import React, { useState, useMemo } from "react";
 import { ScrollView } from "react-native";
@@ -150,7 +150,7 @@ export function Rural({ params, open }) {
 }
 export function Board({ params, open }) {
   const { board = demo, user, token, run, refresh, busy } = useApp();
-  const scope = params.area || "";
+  const scope = user?.casaDemo ? pilot : params.area || "";
   const [photo, image] = useState(null);
   const [type, kind] = useState(params.type || "Projet"),
     [active, select] = useState(null),
@@ -425,10 +425,12 @@ export function Operations({ open }) {
           on={() => run(refresh)}
         />
         <T color={grey}>
-          Indicateurs agrégés sans accès aux dossiers individuels.
+          {user.casaDemo
+            ? "Casablanca · Indicateurs agrégés, sans données nominatives."
+            : "Indicateurs agrégés sans accès aux dossiers individuels."}
         </T>
         {Object.keys(places)
-          .filter((k) => k.length === 2)
+          .filter((k) => k.length === 2 && (!user.casaDemo || k === "06"))
           .sort()
           .concat(stats?.Autres ? ["Autres"] : [])
           .map((k) => {
@@ -472,8 +474,10 @@ export function Operations({ open }) {
       <Heading title="Pilotage" action="Actualiser" on={() => run(refresh)} />
       <T color={grey}>
         {roles[user.role]} ·{" "}
-        {places[user.region]?.name || "Coordination nationale"} · Données de
-        votre périmètre
+        {user.casaDemo
+          ? "Casablanca"
+          : places[user.region]?.name || "Coordination nationale"}{" "}
+        · Données de votre périmètre
       </T>
       <View style={card}>
         <T b size={25}>

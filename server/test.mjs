@@ -48,6 +48,53 @@ test("Accès anonyme et identifiants invalides", async () => {
     401,
   );
 });
+test("Casablanca · huit comptes, six cas partagés et limites du pilote", async () => {
+  for (const [role, email] of Object.entries(demoAccounts)) {
+    const t = await login(email);
+    const { user, cases, stats, board } = await call("state", t);
+    assert.equal(user.role, role);
+    assert.equal(user.casaDemo, true);
+    assert.equal(user.region, scopes[role]);
+    assert.equal(
+      cases.length,
+      role === "national" ? 0 : role === "technicien" ? 3 : 6,
+    );
+    assert.ok(
+      cases.every((c) => c.area === pilot && c.district && c.history.length),
+    );
+    assert.ok(board.length && board.every((p) => p.area === pilot));
+    if (role === "national") assert.deepEqual(Object.keys(stats), ["06"]);
+  }
+  for (const name of ["terrain07", "region04", "region07"])
+    await call(
+      "login",
+      "",
+      { email: name + "@watani.test", password: "Watani26!" },
+      401,
+    );
+  const citizen = await login("salma");
+  await call("cases", citizen, { ...item, area: "07.351.01.0" }, 400);
+  await call(
+    "cases",
+    citizen,
+    { ...item, area: pilot, place: "31.62950, -7.98110" },
+    400,
+  );
+  const outsider = await login("outsider", "Hors Casablanca");
+  const { id } = await call(
+    "cases",
+    outsider,
+    { ...item, area: "07.351.01.0" },
+    201,
+  );
+  for (const name of ["region06", "agent", "chef", "commune", "province"]) {
+    const t = await login(name);
+    assert.ok(!(await call("state", t)).cases.some((c) => c.id === id));
+    await call("cases/" + id, t, { status: "En cours" }, 404);
+  }
+  const national = await call("state", await login("national"));
+  assert.deepEqual(Object.keys(national.stats), ["06"]);
+});
 test("Confidentialité, rôles et cycle avec complément", async () => {
   const a = await login("salma"),
     b = await login("test", "Test"),
@@ -115,14 +162,14 @@ test("Atlas et correspondances des territoires", () => {
 test("Affectation régionale, reprise et contrôle", async () => {
   const citizen = await login("atlas", "Test atlas"),
     staff = await login("agent"),
-    m = await login("terrain07"),
-    other = await login("terrain12");
+    m = await login("terrain06"),
+    other = await login("national");
   const issue = {
     kind: 2,
     topic: "Nid-de-poule",
-    place: "Bab Doukkala",
+    place: "Maârif",
     details: "Lampe en panne",
-    area: "07.351.01.0",
+    area: pilot,
   };
   await call("cases", citizen, { ...issue, area: "07" }, 400);
   await call("cases", citizen, { ...issue, village: "absent" }, 400);
@@ -143,7 +190,7 @@ test("Affectation régionale, reprise et contrôle", async () => {
   await move(m, "Intervention");
   await move(m, "À contrôler");
   await move(staff, "Validé");
-  assert.equal((await call("state", m)).cases.length, 0);
+  assert.ok(!(await call("state", m)).cases.some((c) => c.id === id));
   const c = (await call("state", citizen)).cases[0];
   assert.equal(c.history.length, 9);
   assert.equal(c.status, "Validé");
@@ -159,15 +206,15 @@ test("Positions des communes et recherche locale", () => {
   assert.deepEqual(wrong, []);
 });
 test("Publications, plafonds et confidentialité du vote", async () => {
-  const manager = await login("region07"),
-    other = await login("region04"),
+  const manager = await login("region06"),
+    other = await login("national"),
     person = await login("salma");
   const body = {
     action: "publish",
     type: "Projet",
     title: "Éclairage public",
     note: "Place de démonstration",
-    area: "07.351.01.0",
+    area: pilot,
     budget: 50000,
   };
   await call("board", other, body, 400);
@@ -195,8 +242,8 @@ test("Publications, plafonds et confidentialité du vote", async () => {
 });
 test("L’agence régionale ne voit que son territoire", async () => {
   const a = await login("salma"),
-    m = await login("region07"),
-    other = await login("region04");
+    m = await login("region06"),
+    other = await login("national");
   const { id } = await call(
     "cases",
     a,
@@ -205,7 +252,7 @@ test("L’agence régionale ne voit que son territoire", async () => {
       topic: "Fuite d’eau",
       place: "Place du marché",
       details: "Fuite fictive",
-      area: "07.351.01.0",
+      area: pilot,
     },
     201,
   );
@@ -220,18 +267,18 @@ test("L’agence régionale ne voit que son territoire", async () => {
     note: "Vérifier le raccord",
   });
   assert.ok(
-    (await call("state", await login("terrain07"))).cases.some(
+    (await call("state", await login("terrain06"))).cases.some(
       (c) => c.id === id,
     ),
   );
 });
-import { deadline, pilot } from "../workflow.js";
+import { deadline, pilot, scopes, demoAccounts } from "../workflow.js";
 test("Pilote communal, preuves, reprise citoyenne et bilan agrégé", async () => {
   const citizen = await login("salma"),
     province = await login("province"),
     commune = await login("commune"),
     chief = await login("chef"),
-    technician = await login("terrain07"),
+    technician = await login("terrain06"),
     national = await login("national");
   const row = {
     ...item,
@@ -248,7 +295,7 @@ test("Pilote communal, preuves, reprise citoyenne et bilan agrégé", async () =
   );
   const foreign = await call(
     "cases",
-    citizen,
+    await login("outside", "Autre commune"),
     { ...row, area: "01.511.01.0" },
     201,
   );
@@ -286,7 +333,7 @@ test("Pilote communal, preuves, reprise citoyenne et bilan agrégé", async () =
   assert.equal((await getCase(citizen)).status, "Confirmé");
   const dashboard = await call("state", national);
   assert.deepEqual(dashboard.cases, []);
-  assert.ok(dashboard.stats["07"].done > 0);
+  assert.ok(dashboard.stats["06"].done > 0);
 });
 test("Catalogue des 9 démarches et calendrier des projets", async () => {
   const token = await login("salma");
@@ -315,7 +362,7 @@ import { once } from "node:events";
 test("Reprise d’envoi, révision et messages internes", async () => {
   const token = await login("salma"),
     staff = await login("agent"),
-    unrelated = await login("region01");
+    unrelated = await login("national");
   const req = {
     ...item,
     kind: 2,

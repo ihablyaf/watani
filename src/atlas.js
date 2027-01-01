@@ -59,7 +59,9 @@ export function Atlas({ open, nav, params, small }) {
   const { dark } = usePrefs();
   const { user, agent, cases, board = demo, run, fail } = useApp(),
     { height } = useWindowDimensions();
-  const [area, choose] = useState(params.area || ""),
+  const [area, choose] = useState(
+      params.area || (user?.casaDemo && params.site == null ? casa : ""),
+    ),
     [village, selectVillage] = useState(null),
     [query, search] = useState(""),
     [max, limit] = useState(12),
@@ -201,7 +203,9 @@ export function Atlas({ open, nav, params, small }) {
     limit(12);
     Keyboard.dismiss();
   };
-  const submit = (kind) =>
+  const submit = (kind) => {
+    if (user?.casaDemo && area !== casa)
+      return fail("Les dépôts de démonstration sont limités à Casablanca.");
     open("Demande", {
       kind,
       area,
@@ -210,6 +214,8 @@ export function Atlas({ open, nav, params, small }) {
         ? pin.latitude.toFixed(5) + ", " + pin.longitude.toFixed(5)
         : "",
     });
+  };
+  const outsideDemo = user?.casaDemo && area !== casa;
   const target = area ? cases.filter((c) => c.area?.startsWith(area)) : cases;
   const info = (
     <View style={{ gap: 12 }}>
@@ -300,9 +306,13 @@ export function Atlas({ open, nav, params, small }) {
           }
         />
       )}
-      {local && !agent && params.site == null && params.kind == null && (
-        <Btn light title="Proposer" on={() => submit(5)} />
-      )}
+      {local &&
+        !agent &&
+        !outsideDemo &&
+        params.site == null &&
+        params.kind == null && (
+          <Btn light title="Proposer" on={() => submit(5)} />
+        )}
       {village && (
         <View style={card}>
           <T b>Distances moyennes · HCP 2024</T>
@@ -743,7 +753,13 @@ export function Atlas({ open, nav, params, small }) {
                       ))}
                   </View>
                 )}
-                {local && !agent && params.site == null && (
+                {outsideDemo && !agent && params.site == null && (
+                  <Btn
+                    title="Revenir à Casablanca pour signaler"
+                    on={() => pick(casa)}
+                  />
+                )}
+                {local && !outsideDemo && !agent && params.site == null && (
                   <Btn
                     icon="map-pin"
                     title={

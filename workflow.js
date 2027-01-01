@@ -26,8 +26,22 @@ export const topics = {
     "Nuisance sonore",
   ],
 };
-export const pilot = "07.351.01.0";
+export const pilot = "06.141.01.0";
+export const demoAccounts = {
+  citoyen: "salma",
+  agent: "agent",
+  technicien: "terrain06",
+  chef: "chef",
+  commune: "commune",
+  province: "province",
+  responsable: "region06",
+  national: "national",
+};
 export const scopes = {
+  citoyen: null,
+  agent: null,
+  technicien: "06",
+  responsable: "06",
   province: pilot.slice(0, 6),
   commune: pilot,
   chef: pilot,
@@ -71,6 +85,7 @@ export function photoOK(photo) {
   );
 }
 export function canRead(user, c) {
+  if (user.casaDemo && c.area !== pilot) return false;
   if (user.role === "citoyen") return c.uid === user.id;
   if (user.role === "national") return false;
   if (user.role === "province")

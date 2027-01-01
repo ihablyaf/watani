@@ -1,5 +1,13 @@
 // Scénario pédagogique. Les points et les incidents sont fictifs.
 export const casa = "06.141.01.0";
+export function outsideCasa(place, communeAt) {
+  if (
+    typeof place !== "string" ||
+    !/^\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*$/.test(place)
+  )
+    return false;
+  return communeAt(...place.split(",").map(Number)) !== casa;
+}
 const examples = [
   [
     "Maârif",
@@ -87,6 +95,14 @@ export function casaCases(now = Date.now()) {
       uid: "local-citoyen-casa",
       name: "Salma Amrani",
       area: casa,
+      topic: [
+        "Fuite d’eau",
+        "Nid-de-poule",
+        "Éclairage public",
+        "Dépôt sauvage",
+        "Trottoir abîmé",
+        "Fuite d’eau",
+      ][i],
       district,
       kind,
       place,
