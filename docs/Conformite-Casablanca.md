@@ -10,7 +10,7 @@ Référence consultée pour cette version — *Consignes du projet (1).pdf*. Son
 | React Native, JavaScript, navigation, composants fonctionnels, gestion d’état | App.js, src/session.js et écrans dans src | Chaque membre explique ses propres modifications |
 | API REST, authentification, stockage local | src/client.js, src/account.js, src/local.js et server/api.mjs | Montrer aussi une connexion au serveur de test. La démo de Casablanca utilise le simulateur local |
 | Au moins 5 écrans, navigation, ergonomie, données et erreurs | Accueil, Carte, Services, Suivi, Dossier, Compte et autres écrans | Tester aussi la saisie invalide sur téléphone |
-| Git et GitHub, suivi, contributions régulières | Historique Git local présent. Aucun dépôt distant configuré dans cette copie lors de la revue | Fournir le lien du dépôt, les tickets et les commits personnels réels |
+| Git et GitHub, suivi, contributions régulières | [Dépôt public de WATANI](https://github.com/ihablyaf/watani) | Joindre les tickets et les commits personnels de chaque membre |
 | Participation et réunions | Plan de travail disponible | Joindre les comptes rendus datés et une fiche des tâches réalisées par chaque membre avec liens vers ses contributions |
 | Documentation et cahier des charges | README, docs/Cahier-des-charges.pdf, docs/Recette-mobile.md, data/README.md | Vérifier les versions du rendu final et documenter les changements de chacun |
 | Tests et présentation en français | Résultats ci-dessous, docs/Soutenance.pdf et [déroulé Casablanca](Demo-Casablanca.pdf) | Répéter le déroulé de 12 minutes dans la fenêtre de 10 à 15 minutes |
