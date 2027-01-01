@@ -19,9 +19,9 @@ import {
   row,
   card,
 } from "./ui";
-import services from "../services.json";
+import services from "./services";
 import places from "../data/places.json";
-import { technical } from "../workflow";
+import { technical, activeKinds } from "../workflow";
 import { Cases } from "./dossiers";
 export function Home(props) {
   const { small, open } = props,
@@ -111,32 +111,22 @@ export function Home(props) {
           </View>
         </View>
       </View>
-      {!user && <StartCasa nav={props.nav}/>}
+      {!user && <StartCasa nav={props.nav} />}
       <View style={{ ...row, alignItems: "stretch", gap: 8 }}>
         {(agent
           ? [
               ["Pilotage", "activity", "Délais"],
               ["Projets", "layers", "Projets"],
-              ["Exercice", "shield", "Exercice"],
             ]
           : [
               ["Carte", "map-pin", "Signaler"],
-              ["Demande", "calendar", "Rendez-vous"],
+              ["Suivi", "folder", "Suivi"],
               ["Guide", "message-circle", "Assistant"],
             ]
         ).map(([name, icon, text], i) => (
           <Tap
             key={name}
-            on={() =>
-              open(
-                name,
-                name === "Carte"
-                  ? { request: 2 }
-                  : name === "Demande"
-                    ? { kind: 6 }
-                    : {},
-              )
-            }
+            on={() => open(name, name === "Carte" ? { request: 2 } : {})}
             style={{
               ...card,
               alignItems: "center",
@@ -235,14 +225,6 @@ export function Home(props) {
         </T>
         <I n="chevron-right" c="#96501f" />
       </Tap>
-      {!agent && (
-        <Btn
-          light
-          icon="shield"
-          title="Exercice de coordination"
-          on={() => open("Exercice")}
-        />
-      )}
       {agent ? (
         national ? (
           <Btn title="Tableau national" on={() => open("Pilotage")} />
@@ -263,11 +245,9 @@ export function Catalogue({ compact, open, small }) {
     { agent } = useApp();
   const cols = useWindowDimensions().width < 720 ? 2 : 4;
   if (agent) return <Btn title="Voir les demandes" on={() => open("Suivi")} />;
-  const found = services
-    .map((s, i) => i)
-    .filter((i) =>
-      services[i].join(" ").toLowerCase().includes(q.trim().toLowerCase()),
-    );
+  const found = activeKinds.filter((i) =>
+    services[i].join(" ").toLowerCase().includes(q.trim().toLowerCase()),
+  );
   return (
     <>
       <Heading
@@ -278,7 +258,7 @@ export function Catalogue({ compact, open, small }) {
       {!compact && (
         <Field
           title="Rechercher un service"
-          placeholder="Ex. bourse, voirie, résidence…"
+          placeholder="Ex. eau, voirie, résidence…"
           value={q}
           on={query}
         />

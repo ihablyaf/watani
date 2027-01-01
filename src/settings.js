@@ -3,11 +3,11 @@ import { View as Raw } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 const dictionary = {
   Signaler: ["بلّغ", "Report"],
-  "Rendez-vous": ["المواعيد", "Appointments"],
+
   Assistant: ["المساعد", "Assistant"],
   "Comparer deux sites": ["مقارنة موقعين", "Compare sites"],
   "Mes espaces": ["فضاءاتي", "My spaces"],
-  "Exercice de coordination": ["تمرين التنسيق", "Coordination exercise"],
+
   Notifications: ["الإشعارات", "Notifications"],
   "Langue de navigation": ["لغة التصفح", "Navigation language"],
   "Mode sombre": ["الوضع الداكن", "Dark mode"],

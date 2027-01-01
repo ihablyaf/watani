@@ -33,7 +33,12 @@ const login = async (email, name) =>
       name,
     })
   ).token;
-const item = { kind: 3, place: "Rue 12", details: "Lampe cassée" };
+const item = {
+  kind: 3,
+  topic: "Renouvellement",
+  place: "Rue 12",
+  details: "Lampe cassée",
+};
 test("Accès anonyme et identifiants invalides", async () => {
   await call("state", "", undefined, 401);
   await call(
@@ -64,16 +69,24 @@ test("Confidentialité, rôles et cycle avec complément", async () => {
   assert.equal(c.history.length, 6);
   await call(path, staff, { status: "Refusé", note: "Erreur" }, 409);
 });
-test("Créneau unique et libération après refus", async () => {
-  const a = await login("salma"),
-    staff = await login("agent");
-  const slot = (await call("state", a)).slots[0],
-    booking = { ...item, kind: 6, slot };
-  const { id } = await call("cases", a, booking, 201);
-  await call("cases", a, booking, 409);
-  await call("cases/" + id, staff, { status: "En cours" });
-  await call("cases/" + id, staff, { status: "Refusé", note: "Fermeture" });
-  assert.ok((await call("state", a)).slots.includes(slot));
+test("Les services retirés ne peuvent plus recevoir de demandes", async () => {
+  const token = await login("salma");
+  for (const kind of [1, 4, 6, 7, 9, 10, 11, 16, 17, 18, 19, 20]) {
+    await call("cases", token, { ...item, kind, slot: "09h00" }, 400);
+  }
+  assert.ok(!("slots" in (await call("state", token))));
+});
+test("Motif obligatoire, cohérent avec le service et visible après dépôt", async () => {
+  const token = await login("salma");
+  const row = { ...item, kind: 22, area: "06.141.01.0" };
+  for (const topic of [undefined, "", "Fuite d’eau", "Autre", "Autre ·   "])
+    await call("cases", token, { ...row, topic }, 400);
+  const topic = "Autre · Cabine endommagée";
+  const { id } = await call("cases", token, { ...row, topic }, 201);
+  assert.equal(
+    (await call("state", token)).cases.find((c) => c.id === id).topic,
+    topic,
+  );
 });
 test("Validation et révocation de la session", async () => {
   const a = await login("salma");
@@ -106,6 +119,7 @@ test("Affectation régionale, reprise et contrôle", async () => {
     other = await login("terrain12");
   const issue = {
     kind: 2,
+    topic: "Nid-de-poule",
     place: "Bab Doukkala",
     details: "Lampe en panne",
     area: "07.351.01.0",
@@ -188,6 +202,7 @@ test("L’agence régionale ne voit que son territoire", async () => {
     a,
     {
       kind: 8,
+      topic: "Fuite d’eau",
       place: "Place du marché",
       details: "Fuite fictive",
       area: "07.351.01.0",
@@ -218,7 +233,13 @@ test("Pilote communal, preuves, reprise citoyenne et bilan agrégé", async () =
     chief = await login("chef"),
     technician = await login("terrain07"),
     national = await login("national");
-  const row = { ...item, kind: 2, area: pilot, priority: "Prioritaire" };
+  const row = {
+    ...item,
+    kind: 2,
+    topic: "Nid-de-poule",
+    area: pilot,
+    priority: "Prioritaire",
+  };
   await call(
     "cases",
     citizen,
@@ -267,9 +288,9 @@ test("Pilote communal, preuves, reprise citoyenne et bilan agrégé", async () =
   assert.deepEqual(dashboard.cases, []);
   assert.ok(dashboard.stats["07"].done > 0);
 });
-test("Catalogue des 21 démarches et calendrier des projets", async () => {
+test("Catalogue des 9 démarches et calendrier des projets", async () => {
   const token = await login("salma");
-  await call("cases", token, { ...item, kind: 20 }, 201);
+  await call("cases", token, { ...item, kind: 15, topic: "Rénovation" }, 201);
   const boss = await login("agent");
   const project = {
     action: "publish",
@@ -295,7 +316,13 @@ test("Reprise d’envoi, révision et messages internes", async () => {
   const token = await login("salma"),
     staff = await login("agent"),
     unrelated = await login("region01");
-  const req = { ...item, kind: 2, area: pilot, request: "dedup-salma-12345" };
+  const req = {
+    ...item,
+    kind: 2,
+    topic: "Nid-de-poule",
+    area: pilot,
+    request: "dedup-salma-12345",
+  };
   const { id } = await call("cases", token, req, 201);
   assert.equal((await call("cases", token, req, 201)).id, id);
   await call("coordination/" + id, token, { note: "privé" }, 404);
@@ -333,7 +360,13 @@ test("Mise à jour WebSocket authentifiée sans contenu nominatif", async () => 
   }
 });
 test("Distances, regroupement et limites de capacité", () => {
-  const a = { id: 1, kind: 2, area: pilot, place: "31.62000, -8.00000" },
+  const a = {
+      id: 1,
+      kind: 2,
+      topic: "Nid-de-poule",
+      area: pilot,
+      place: "31.62000, -8.00000",
+    },
     b = { ...a, id: 2, place: "31.62030, -8.00000" };
   assert.equal(
     nearby(a, [a, b, { ...b, kind: 8 }, { ...b, place: "31.7, -8.0" }]).length,

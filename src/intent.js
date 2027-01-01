@@ -1,50 +1,26 @@
 // Small nearest-centroid classifier. Character trigrams allow partial and misspelled terms.
-export const arabic = [
-  "نسخة من عقد الازدياد",
-  "رخصة الوقوف",
-  "التبليغ عن مشكل في الطريق",
-  "شهادة السكنى",
-  "منحة دراسية",
-  "اقتراح للحي",
-  "موعد في الإدارة",
-  "طلب تدريب",
-  "تسرب أو انقطاع الماء",
-  "قافلة طبية",
-  "دعم فلاحي",
-  "النقل المدرسي",
-  "جمع النفايات",
-  "عمل تطوعي",
-  "انقطاع الكهرباء",
-  "طلب التعمير",
-  "بطاقة النقل",
-  "زيارة ثقافية",
-  "حجز قاعة",
-  "محاكاة الأداء",
-  "طلب موعد بالمركز الصحي",
-];
-const examples = [
-  "birth certificate بغيت نسخة ديال عقد الازدياد",
-  "parking permit مكان للسيارة",
-  "pothole broken streetlight الطريق محفرة الزنقة مظلمة الضو خاسر",
-  "residence proof شهادة السكنى فين ناخدها",
-  "scholarship student منحة الطالب",
-  "neighborhood idea تحسين الحومة",
-  "appointment desk موعد الجماعة",
-  "internship job تدريب مهني",
-  "water leak outage الما تقطع تسرب المياه",
-  "mobile clinic طبيب في الدوار",
-  "farm irrigation سقي الأرض",
-  "school bus طوبيس المدرسة",
-  "garbage waste rubbish زبل فالزنقة",
-  "volunteering نعاون الناس",
-  "electric power outage تقطع الضو فالدار",
-  "building permit رخصة البناء",
-  "transit pass اشتراك الطرام",
-  "museum visit زيارة المعالم",
-  "room reservation حجز قاعة للجمعية",
-  "payment bill أداء الفاتورة",
-  "health centre booking حجز موعد طبي",
-];
+export const arabic = {
+  0: "نسخة من عقد الازدياد",
+  2: "التبليغ عن مشكل في الطريق",
+  3: "شهادة السكنى",
+  5: "اقتراح للحي",
+  8: "تسرب أو انقطاع الماء",
+  12: "جمع النفايات",
+  13: "عمل تطوعي",
+  14: "انقطاع الكهرباء",
+  15: "طلب التعمير",
+};
+const examples = {
+  0: "birth certificate بغيت نسخة ديال عقد الازدياد",
+  2: "pothole broken streetlight الطريق محفرة الزنقة مظلمة الضو خاسر",
+  3: "residence proof شهادة السكنى فين ناخدها",
+  5: "neighborhood idea تحسين الحومة",
+  8: "water leak outage الما تقطع تسرب المياه",
+  12: "garbage waste rubbish زبل فالزنقة",
+  13: "volunteering نعاون الناس",
+  14: "electric power outage تقطع الضو فالدار",
+  15: "building permit رخصة البناء",
+};
 function vec(words) {
   const out = new Map();
   for (const word of words) {
@@ -53,9 +29,9 @@ function vec(words) {
   }
   return out;
 }
-export function train(docs, tokens) {
+export function train(docs, tokens, ids) {
   const centers = docs.map((words, i) =>
-    vec([...words, ...tokens(arabic[i] + " " + examples[i])]),
+    vec([...words, ...tokens(arabic[ids[i]] + " " + examples[ids[i]])]),
   );
   return (raw) => {
     const query = vec(tokens(raw));

@@ -1,5 +1,31 @@
 // Règles communes au serveur, à l'interface et au simulateur embarqué.
-export const technical = [2, 8, 12, 14];
+export const activeKinds = [0, 2, 3, 5, 8, 12, 13, 14, 15];
+export const technical = [2, 8, 12, 14, 22];
+// Stable service IDs are shared by SQLite, the offline simulator and the guide.
+export const topics = {
+  0: ["Copie intégrale", "Extrait de naissance"],
+  2: [
+    "Nid-de-poule",
+    "Feu de circulation",
+    "Trottoir abîmé",
+    "Accès PMR bloqué",
+    "Chantier dangereux",
+    "Véhicule abandonné",
+  ],
+  3: ["Première demande", "Renouvellement"],
+  5: ["Aménagement", "Mobilité", "Espace vert"],
+  8: ["Fuite d’eau", "Coupure d’eau", "Inondation"],
+  12: ["Dépôt sauvage", "Collecte manquée"],
+  13: ["Environnement", "Entraide", "Animation locale"],
+  14: ["Éclairage public", "Panne électrique"],
+  15: ["Construction", "Rénovation", "Démolition"],
+  22: [
+    "Arbre endommagé",
+    "Animal errant",
+    "Bâtiment dangereux",
+    "Nuisance sonore",
+  ],
+};
 export const pilot = "07.351.01.0";
 export const scopes = {
   province: pilot.slice(0, 6),
@@ -93,22 +119,6 @@ export function nextSteps(user, c) {
     }[c.status] || []
   );
 }
-export function availableSlots(cases) {
-  const occupied = new Set(
-    cases.filter((c) => c.status !== "Refusé").map((c) => c.slot),
-  );
-  const result = [];
-  for (let i = 1; i <= 7; i++) {
-    const date = new Date();
-    date.setDate(date.getDate() + i);
-    if ([0, 6].includes(date.getDay())) continue;
-    for (const hour of ["09", "11", "14"]) {
-      const slot = date.toLocaleDateString("fr-FR") + " · " + hour + "h00";
-      if (!occupied.has(slot)) result.push(slot);
-    }
-  }
-  return result;
-}
 export function checkNew(body, places, villages) {
   if (!photoOK(body.photo)) return "Image JPEG invalide ou trop volumineuse.";
   if (
@@ -117,10 +127,17 @@ export function checkNew(body, places, villages) {
   )
     return "Priorité inconnue.";
   const { kind, place, details, area, village } = body;
+  if (!activeKinds.includes(kind) && kind !== 22)
+    return "Cette démarche n’est plus proposée.";
+  const topic = body.topic;
+  const custom =
+    typeof topic === "string" &&
+    topic.startsWith("Autre · ") &&
+    topic.slice(8).trim().length >= 3 &&
+    topic.length <= 88;
+  if (!topics[kind].includes(topic) && !custom)
+    return "Choisissez un motif ou précisez la rubrique Autre.";
   if (
-    !Number.isInteger(kind) ||
-    kind < 0 ||
-    kind >= 21 ||
     typeof place !== "string" ||
     place.trim().length < 2 ||
     place.trim().length > 120 ||

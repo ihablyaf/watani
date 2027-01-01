@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { View } from "./settings";
 import {
   T,
   Btn,
   I,
   Tap,
-  Field,
   card,
   row,
   green,
@@ -15,20 +14,19 @@ import {
   SymbolBox,
 } from "./ui";
 import { useApp } from "./session";
-import { deadline, technical } from "../workflow";
+import { deadline } from "../workflow";
 import places from "../data/places.json";
-import services from "../services.json";
+import services from "./services";
 import { initialBoard } from "../civic";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+
 const demo = initialBoard();
 const themes = [
   ["Eau", 8, [8]],
   ["Électricité", 14, [14]],
   ["Propreté", 12, [12]],
   ["Voirie", 2, [2]],
-  ["Transports", 16, [1, 11, 16]],
-  ["Santé", 9, [9, 20]],
-  ["Éducation", 4, [4]],
+  ["Vie citoyenne", 5, [5, 13]],
+  ["Autres incidents", 22, [22]],
   ["Urbanisme", 15, [15, 3]],
 ];
 export function City({ open, params }) {
@@ -125,96 +123,5 @@ export function City({ open, params }) {
         />
       </View>
     </>
-  );
-}
-export function Allocation({ scope, type }) {
-  const [people, set] = useState("120"),
-    [capacity, capacitySet] = useState("40"),
-    [rooms, roomSet] = useState("2");
-  const [saved, label] = useState("");
-  const key = "training-" + scope + type;
-  useEffect(() => {
-    let live = true;
-    label("");
-    set("120");
-    capacitySet("40");
-    roomSet("2");
-    AsyncStorage.getItem(key)
-      .then((v) => {
-        if (!live || !v) return;
-        const [a, b, c] = JSON.parse(v);
-        set(a);
-        capacitySet(b);
-        roomSet(c);
-        label("Exercice restauré");
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [scope, type]);
-  const valid = [people, capacity, rooms].every((n) =>
-    /^[1-9]\d{0,5}$/.test(n),
-  );
-  return (
-    <View style={card}>
-      <T b size={19}>
-        Capacité d’accueil simulée
-      </T>
-      <T color={grey}>
-        {type} · {places[scope].name} · paramètres fictifs de l’atelier
-      </T>
-      <Field
-        title="Participants simulés"
-        value={people}
-        on={(v) => {
-          set(v);
-          label("");
-        }}
-      />
-      <Field
-        title="Places par salle"
-        value={capacity}
-        on={(v) => {
-          capacitySet(v);
-          label("");
-        }}
-      />
-      <Field
-        title="Salles disponibles"
-        value={rooms}
-        on={(v) => {
-          roomSet(v);
-          label("");
-        }}
-      />
-      {valid ? (
-        <>
-          <T b size={20}>
-            {capacity * rooms} places · {Math.max(0, people - capacity * rooms)}{" "}
-            manquantes
-          </T>
-          <T>
-            {Math.max(0, Math.ceil(people / capacity) - rooms)} salle(s)
-            supplémentaire(s) dans cette hypothèse.
-          </T>
-          <Btn
-            light
-            title="Enregistrer cet exercice ici"
-            on={() =>
-              AsyncStorage.setItem(
-                key,
-                JSON.stringify([people, capacity, rooms]),
-              )
-                .then(() => label("Exercice enregistré"))
-                .catch(() => label("Échec d’enregistrement"))
-            }
-          />
-          {!!saved && <T>{saved}</T>}
-        </>
-      ) : (
-        <T>Choisissez des entiers positifs de six chiffres au maximum.</T>
-      )}
-    </View>
   );
 }

@@ -6,7 +6,7 @@ Ce plan est une proposition pour sept personnes à faire valider par l’enseign
 | --- | --- | --- | --- |
 | 1 · Identité | session, connexion, portefeuille, QR et impression | Échéances avec notifications locales facultatives, export et suppression | Activer puis révoquer les rappels et vérifier qu’aucune donnée n’apparaît sur le compte suivant |
 | 2 · Carte | géométrie, terrain, polygones, rues et GPS | Contrôler les limites avec une source de référence et mesurer la précision sur le terrain | Comparer des positions de part et d’autre de chaque limite du territoire pilote |
-| 3 · Démarches | 21 formulaires, créneaux et journal | Reprise des photos hors ligne, dépôt idempotent et annulation de créneau | Simuler une reprise réseau sans doublon et une modification simultanée |
+| 3 · Démarches | 9 démarches, motifs et journal | Reprise des photos hors ligne, dépôt idempotent et validation des motifs | Simuler une reprise réseau sans doublon et une modification simultanée |
 | 4 · Interventions | agents, responsables et équipes régionales | Routage par équipe communale et relance en arrière-plan | Vérifier le refus hors périmètre, l’escalade, la reprise et la clôture |
 | 5 · Monde rural | distances moyennes et comparaison des investissements | Calculer des trajets sur un réseau routier vérifié | Comparer l’estimation aux temps observés avec une commune partenaire |
 | 6 · Langues et participation | guide local, synthèse vocale, avis et soutien | Interface arabe de droite à gauche, amazighe, puis recherche conversationnelle évaluée | Mesurer les erreurs sur une liste de requêtes anonymes validée par des locuteurs |

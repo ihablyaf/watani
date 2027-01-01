@@ -1,5 +1,5 @@
-[
-  [
+{
+  "0": [
     "État civil",
     "file-text",
     "Acte de naissance",
@@ -7,15 +7,7 @@
     "Guichet civil",
     "Demandez une copie fictive pour votre dossier."
   ],
-  [
-    "Mobilité",
-    "truck",
-    "Stationnement résidentiel",
-    "Quartier et immatriculation fictive",
-    "Mobilité",
-    "Sollicitez un permis de stationnement de quartier."
-  ],
-  [
+  "2": [
     "Ma ville",
     "map-pin",
     "Signalement de voirie",
@@ -23,7 +15,7 @@
     "Voirie",
     "Localisez un obstacle, un trou ou un éclairage en panne."
   ],
-  [
+  "3": [
     "Logement",
     "home",
     "Certificat de résidence",
@@ -31,15 +23,7 @@
     "Guichet civil",
     "Indiquez votre lieu de résidence dans la ville de démonstration."
   ],
-  [
-    "Éducation",
-    "book-open",
-    "Bourse d’études",
-    "Établissement et niveau",
-    "Éducation",
-    "Expliquez votre projet d’études et le soutien recherché."
-  ],
-  [
+  "5": [
     "Vie citoyenne",
     "users",
     "Proposition de quartier",
@@ -47,23 +31,7 @@
     "Participation",
     "Proposez un aménagement et expliquez son intérêt pour les habitants."
   ],
-  [
-    "Rendez-vous",
-    "calendar",
-    "Rendez-vous au guichet",
-    "Objet du rendez-vous",
-    "Guichet civil",
-    "Réservez un créneau au guichet central. Heure locale de la démo."
-  ],
-  [
-    "Emploi",
-    "briefcase",
-    "Candidature à un stage",
-    "Domaine et durée",
-    "Emploi",
-    "Présentez votre motivation pour un stage à la commune."
-  ],
-  [
+  "8": [
     "Eau",
     "droplet",
     "Fuite ou coupure",
@@ -71,31 +39,7 @@
     "Eau",
     "Décrivez la perturbation et sa durée."
   ],
-  [
-    "Santé",
-    "heart",
-    "Caravane médicale",
-    "Localité desservie",
-    "Santé",
-    "Proposez une étape de la caravane. Ne saisissez aucune donnée médicale."
-  ],
-  [
-    "Agriculture",
-    "sun",
-    "Appui agricole",
-    "Exploitation fictive",
-    "Agriculture",
-    "Précisez le type de culture et le besoin en accompagnement."
-  ],
-  [
-    "Transport",
-    "navigation",
-    "Transport scolaire",
-    "Trajet souhaité",
-    "Éducation",
-    "Décrivez le trajet et les horaires, sans nommer d’élève."
-  ],
-  [
+  "12": [
     "Environnement",
     "wind",
     "Collecte de déchets",
@@ -103,7 +47,7 @@
     "Propreté",
     "Décrivez le dépôt et son emplacement."
   ],
-  [
+  "13": [
     "Solidarité",
     "users",
     "Mission bénévole",
@@ -111,7 +55,7 @@
     "Solidarité",
     "Indiquez vos disponibilités pour une action locale."
   ],
-  [
+  "14": [
     "Énergie",
     "zap",
     "Panne électrique",
@@ -119,52 +63,12 @@
     "Énergie",
     "Décrivez une panne fictive. Ce canal ne reçoit aucune urgence."
   ],
-  [
+  "15": [
     "Habitat",
     "layers",
     "Demande d’urbanisme",
     "Zone concernée",
     "Urbanisme",
     "Précisez la nature des travaux envisagés."
-  ],
-  [
-    "Transport",
-    "navigation",
-    "Carte de transport",
-    "Ligne ou ville",
-    "Mobilité",
-    "Indiquez le trajet souhaité et la fréquence."
-  ],
-  [
-    "Tourisme",
-    "map",
-    "Visite culturelle",
-    "Monument ou ville",
-    "Culture",
-    "Proposez un jour et une taille de groupe."
-  ],
-  [
-    "Associations",
-    "users",
-    "Réservation de salle",
-    "Maison de quartier",
-    "Vie associative",
-    "Décrivez votre activité et le créneau souhaité."
-  ],
-  [
-    "Paiements",
-    "credit-card",
-    "Simulation de règlement",
-    "Référence fictive",
-    "Régie",
-    "Indiquez le montant fictif en dirhams et le motif. Aucun débit. Ne saisissez aucune donnée bancaire."
-  ],
-  [
-    "Santé",
-    "calendar",
-    "Demande de rendez-vous",
-    "Centre souhaité",
-    "Accueil",
-    "Indiquez une disponibilité fictive, sans donnée médicale. Aucune consultation réelle."
   ]
-]
+}

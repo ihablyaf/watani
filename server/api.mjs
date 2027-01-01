@@ -12,7 +12,6 @@ import {
   summary,
   photoOK,
   canRead,
-  availableSlots,
   checkNew,
   checkNote,
 } from "../workflow.js";
@@ -32,10 +31,11 @@ export function createApi(file = "watani.sqlite") {
     CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT UNIQUE,role TEXT,salt TEXT,hash BLOB);
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,uid INTEGER,expiry INTEGER);
     CREATE TABLE IF NOT EXISTS cases(id INTEGER PRIMARY KEY,uid INTEGER REFERENCES users(id),kind INTEGER,place TEXT,details TEXT,slot TEXT,status TEXT);
-    CREATE UNIQUE INDEX IF NOT EXISTS booking ON cases(slot) WHERE slot IS NOT NULL AND status!='Refusé';
+
     CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,cid INTEGER REFERENCES cases(id),actor INTEGER,status TEXT,note TEXT,at INTEGER);
   `);
   for (const [table, column] of [
+    ["cases", "topic"],
     ["cases", "priority"],
     ["cases", "photo"],
     ["events", "photo"],
@@ -155,11 +155,6 @@ export function createApi(file = "watani.sqlite") {
     broadcast();
     res.json({});
   });
-  function slots() {
-    return availableSlots(
-      db.prepare("SELECT status,slot FROM cases WHERE slot IS NOT NULL").all(),
-    );
-  }
   const board = () =>
     JSON.parse(
       db.prepare("SELECT body FROM board WHERE id=1").get()?.body || "null",
@@ -208,7 +203,7 @@ export function createApi(file = "watani.sqlite") {
       return res.json({
         user,
         cases: [],
-        slots: [],
+
         board: visibleBoard(board(), user),
         stats: summary(rows.map((c) => ({ ...c, history: [{ at: c.at }] }))),
       });
@@ -233,7 +228,7 @@ export function createApi(file = "watani.sqlite") {
     res.json({
       user,
       cases,
-      slots: slots(),
+
       board: visibleBoard(board(), user),
     });
   });
@@ -244,7 +239,7 @@ export function createApi(file = "watani.sqlite") {
       kind,
       place,
       details,
-      slot,
+
       area = null,
       village = null,
     } = req.body || {};
@@ -259,25 +254,20 @@ export function createApi(file = "watani.sqlite") {
     }
     const error = checkNew(req.body || {}, places, villages);
     if (error) return reject(res, error);
-    if (kind === 6 && !slots().includes(slot))
-      return reject(
-        res,
-        "Créneau indisponible. Actualisez et choisissez une autre heure.",
-        409,
-      );
     let id;
     transaction(() => {
       id = Number(
         db
           .prepare(
-            "INSERT INTO cases(uid,kind,place,details,slot,area,village,status) VALUES(?,?,?,?,?,?,?,'Déposé')",
+            "INSERT INTO cases(uid,kind,topic,place,details,area,village,status) VALUES(?,?,?,?,?,?,?,'Déposé')",
           )
           .run(
             req.user.id,
             kind,
+            req.body.topic,
             clean(place),
             clean(details),
-            kind === 6 ? slot : null,
+
             area,
             village,
           ).lastInsertRowid,

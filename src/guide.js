@@ -21,32 +21,20 @@ import {
   gold,
 } from "./ui";
 import { refNo, useApp } from "./session";
-import services from "../services.json";
-import { technical } from "../workflow";
+import services from "./services";
+import { technical, activeKinds } from "../workflow";
 
-const lexicon = [
-  "naissance extrait nouveau né عقد الازدياد الولادة ازدياد",
-  "parking voiture stationnement permis موقف السيارة باركينغ",
-  "trou route lampe rue éclairage lampadaire cassé voirie زنقة حفرة ضو الطريق الإنارة",
-  "résidence logement adresse سكنى السكن شهادة",
-  "université études bourse étudiant منحة الجامعة قراية",
-  "idée projet quartier اقتراح الحي فكرة",
-  "rendez vous rdv guichet موعد الإدارة",
-  "emploi stage formation travail تدريب خدمة شغل",
-  "eau coupure fuite robinet الماء الما تسرب مقطوع",
-  "caravane médicale santé طبيب الصحة قافلة",
-  "agriculture agriculteur irrigation فلاح الفلاحة سقي",
-  "transport scolaire bus école نقل مدرسي المدرسة",
-  "déchets ordures collecte poubelle propreté وسخ الزبل النفايات",
-  "bénévole volontariat solidarité تطوع تضامن",
-  "électricité électrique panne courant الكهرباء التيار",
-  "construction permis urbanisme travaux التعمير البناء",
-  "tramway train bus abonnement بطاقة النقل الترام",
-  "monument visite musée tourism زيارة متحف",
-  "association salle club جمعية قاعة",
-  "paiement facture amende دفع أداء فاتورة",
-  "appointment consultation clinique موعد مستشفى",
-];
+const lexicon = {
+  0: "naissance extrait nouveau né عقد الازدياد الولادة ازدياد",
+  2: "trou route lampe rue éclairage lampadaire cassé voirie زنقة حفرة ضو الطريق الإنارة",
+  3: "résidence logement adresse سكنى السكن شهادة",
+  5: "idée projet quartier اقتراح الحي فكرة",
+  8: "eau coupure fuite robinet الماء الما تسرب مقطوع",
+  12: "déchets ordures collecte poubelle propreté وسخ الزبل النفايات",
+  13: "bénévole volontariat solidarité تطوع تضامن",
+  14: "électricité électrique panne courant الكهرباء التيار",
+  15: "construction permis urbanisme travaux التعمير البناء",
+};
 const tokens = (s) =>
   s
     .normalize("NFD")
@@ -69,16 +57,17 @@ const tokens = (s) =>
           "عندي",
         ].includes(x),
     );
-const docs = services.map(
-  (s, i) => new Set(tokens(s[0] + " " + s[2] + " " + lexicon[i])),
+const docs = activeKinds.map(
+  (i) =>
+    new Set(tokens(services[i][0] + " " + services[i][2] + " " + lexicon[i])),
 );
-const predict = train(docs, tokens);
+const predict = train(docs, tokens, activeKinds);
 function find(q) {
   const scores = predict(q);
   const words = new Set(tokens(q));
   return docs
     .map((doc, i) => ({
-      i,
+      i: activeKinds[i],
       score:
         (scores[i] >= 0.12 ? scores[i] * 6 : 0) +
         [...words].reduce(
@@ -130,9 +119,9 @@ export function Guide({ open }) {
       <View style={{ ...row, flexWrap: "wrap" }}>
         {[
           ...(cases.length ? ["Suivi de mes dossiers"] : []),
-          "Bourse d’études",
+          "Acte de naissance",
           "تسرب الماء",
-          "Transport scolaire",
+          "Collecte de déchets",
           "ضو الزنقة",
         ].map((v) => (
           <Btn key={v} light title={v} on={() => set(v)} />
@@ -167,7 +156,7 @@ export function Guide({ open }) {
       {!!q && !queryCases && !found.length && (
         <T>
           Je n’ai trouvé aucune démarche correspondante. Essayez « eau », «
-          stage » ou consultez le catalogue.
+          voirie » ou consultez le catalogue.
         </T>
       )}
       {!!msg && <T color={grey}>{msg}</T>}
@@ -389,7 +378,7 @@ export function Wallet({ open }) {
         })}
         <Field
           title="Document fictif"
-          placeholder="Ex. carte de transport"
+          placeholder="Ex. certificat de résidence"
           value={doc}
           on={docName}
         />

@@ -1,5 +1,5 @@
 import { casa } from "./casablanca";
-import services from "../services.json";
+import services from "./services";
 import { pointOf, at } from "../planning";
 import anchors from "../data/anchors.json";
 import { View, usePrefs } from "./settings";
@@ -7,7 +7,7 @@ import { streets } from "./street";
 import * as Location from "expo-location";
 import * as Haptics from "expo-haptics";
 import { communeAt } from "./geography";
-import { Chips, Weather } from "./territory";
+import { Chips } from "./territory";
 import { initialBoard } from "../civic";
 import access from "../data/access.json";
 const demo = initialBoard();
@@ -149,12 +149,7 @@ export function Atlas({ open, nav, params, small }) {
             mode === "Comparer",
             focus,
           )
-        : mapDocument(
-            mapIds,
-            mode === "Globe NASA" ? "Satellite" : mode,
-            values,
-            pin,
-          ),
+        : mapDocument(mapIds, mode, values, pin),
     [area, mapIds, mode, values, pin, year, features, focus],
   );
   const gps = () =>
@@ -305,38 +300,8 @@ export function Atlas({ open, nav, params, small }) {
           }
         />
       )}
-      {local && !agent && params.site == null && (
-        <>
-          <Btn
-            title={
-              params.kind != null
-                ? "Choisir cette commune"
-                : params.request != null
-                  ? "Continuer la démarche"
-                  : "Signaler un problème"
-            }
-            icon="map-pin"
-            on={() =>
-              params.kind != null
-                ? nav.popTo("Demande", {
-                    kind: params.kind,
-                    area,
-                    village: village?.[2] || null,
-                  })
-                : submit(params.request ?? 2)
-            }
-          />
-          {params.kind == null && (
-            <View style={row}>
-              <View style={{ flex: 1 }}>
-                <Btn light title="Rendez-vous" on={() => submit(6)} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Btn light title="Proposer" on={() => submit(5)} />
-              </View>
-            </View>
-          )}
-        </>
+      {local && !agent && params.site == null && params.kind == null && (
+        <Btn light title="Proposer" on={() => submit(5)} />
       )}
       {village && (
         <View style={card}>
@@ -360,7 +325,7 @@ export function Atlas({ open, nav, params, small }) {
           on={() => open("Ville", { area })}
         />
       )}
-      {local && <Weather area={area} key={area} />}
+
       <View style={row}>
         <View style={{ flex: 1 }}>
           <Btn light title="Projets" on={() => open("Projets", { area })} />
@@ -563,7 +528,7 @@ export function Atlas({ open, nav, params, small }) {
               "2018",
               "Nuit",
               "Relief",
-              "Globe NASA",
+
               "Limites",
               "Population",
               "Projets",
@@ -635,7 +600,7 @@ export function Atlas({ open, nav, params, small }) {
                 flex: full ? 1 : small ? undefined : 1.45,
                 height:
                   small && !full
-                    ? Math.max(135, Math.min(height * 0.46, height - 505))
+                    ? Math.max(112, Math.min(height * 0.39, height - 530))
                     : undefined,
                 borderRadius: 21,
                 overflow: "hidden",
@@ -777,6 +742,27 @@ export function Atlas({ open, nav, params, small }) {
                         </Tap>
                       ))}
                   </View>
+                )}
+                {local && !agent && params.site == null && (
+                  <Btn
+                    icon="map-pin"
+                    title={
+                      params.kind != null
+                        ? "Choisir cette commune"
+                        : params.request != null
+                          ? "Continuer la démarche"
+                          : "Signaler un problème"
+                    }
+                    on={() =>
+                      params.kind != null
+                        ? nav.popTo("Demande", {
+                            kind: params.kind,
+                            area,
+                            village: village?.[2] || null,
+                          })
+                        : submit(params.request ?? 2)
+                    }
+                  />
                 )}
                 {info}
                 {list}

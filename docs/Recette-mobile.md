@@ -1,10 +1,14 @@
-# WATANI 0.5 • Rapport de tests
+# WATANI 0.5.4 • Rapport de tests
 
 La vérification porte sur le prototype local et utilise uniquement des données fictives. Les tests REST créent une base SQLite en mémoire, indépendante des dossiers de démonstration.
 
+## Parcours web de la version 0.5.4
+
+Sur Edge au format téléphone, le test `tools/tickets.py` vérifie les neuf services, la sélection du repère, la saisie d’un motif libre, la sauvegarde du brouillon et la présence du motif dans le dossier. Une demande de copie intégrale a également été déposée. Les contrôles `tools/direct.py`, `tools/sites.py` et `tools/casablanca.py` ont réussi. La vérification sur téléphone physique reste à faire.
+
 ## Tests automatisés de l’API et des données
 
-Les quinze tests sont passés avec la commande `npm test` depuis la racine du projet.
+Les seize tests sont passés avec la commande `npm test` depuis la racine du projet.
 
 | Essai | Résultat observé |
 | --- | --- |
@@ -12,7 +16,8 @@ Les quinze tests sont passés avec la commande `npm test` depuis la racine du pr
 | Extension du catalogue et des projets | Le 21e service est accepté, le suivant est refusé. Une date de livraison impossible est rejetée. |
 | Identité | La lecture sans session et le mot de passe erroné ont été refusés. |
 | Dossiers | Un autre citoyen ne voit pas le dossier. Une réponse à la demande de complément conserve la référence. La clôture bloque les transitions suivantes. |
-| Rendez-vous | Le second dépôt au même horaire a été refusé. Le refus du premier dossier a libéré le créneau. |
+| Retrait du catalogue | Les douze anciens types de demande ont tous été refusés par le serveur. |
+| Motif | Le dépôt sans motif est refusé. Le choix « Autre » avec précision est affiché dans le dossier. |
 | Validation | Un type de service inconnu a été rejeté. Après déconnexion, la session a cessé de fonctionner. |
 | Atlas | Le répertoire contient 12 régions, 75 provinces et préfectures, 1 503 communes et 33 189 douars. Le contrôle signale un unique contour communal absent, celui de Sidi Mohamed Benmansour. |
 | Affectation | Un dossier à Marrakech est transmis à l’équipe 07. L’équipe 12 ne voit pas ce dossier et ne peut pas y intervenir. Le technicien ne peut pas valider son propre travail. L’agent peut demander une reprise puis clôturer. |
@@ -44,7 +49,7 @@ Installation et lancement vérifiés sur un émulateur Android API 37, x86_64, �
 
 Installation, démarrage, accès citoyen en simulation locale, carte en relief des douze régions et recherche de Marrakech vérifiés sur Android API 37, x86_64. La sélection de la commune donne accès aux vues Rues et Nuit. Les deux ont chargé les bâtiments en 3D avec une connexion Internet. Le démarrage à froid de la carte a pris plusieurs secondes et le contraste des rues en vue de nuit reste à améliorer. Captures dans [android/v03](android/v03).
 
-La géolocalisation réelle, la météo, le déverrouillage système et les performances sur appareil physique restent à vérifier. Aucun test iOS effectué.
+La géolocalisation réelle, le déverrouillage système et les performances sur appareil physique restent à vérifier. Aucun test iOS effectué.
 
 ## Carte 0.3.1 en vue mobile Web
 

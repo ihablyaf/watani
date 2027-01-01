@@ -55,7 +55,7 @@ export function mapDocument(ids, mode = "Relief", values = {}, pin = null) {
  c.lineJoin='round';
  for(const a of regions){
  c.fillStyle=a.color;
- if(loaded&&(mode==='Satellite'||mode==='Relief')){
+ if(loaded&&(mode==='Relief')){
  c.save();c.clip(a.path,'evenodd');c.drawImage(image,0,0,1566000,1680000);c.restore();
  if(mode==='Relief'){c.globalAlpha=.19;c.fill(a.path,'evenodd');c.globalAlpha=1}
  }else c.fill(a.path,'evenodd');
@@ -178,9 +178,9 @@ export function mapDocument(ids, mode = "Relief", values = {}, pin = null) {
  canvas.onpointercancel=e=>pts.delete(e.pointerId);
  canvas.onpointerup=e=>{if(!moved)select(e.clientX,e.clientY);pts.delete(e.pointerId)};
  canvas.onwheel=e=>{e.preventDefault();scaleBy(e.deltaY<0?1.18:.85,e.clientX,e.clientY)};
- if(mode==='Satellite'||mode==='Relief'){
+ if(mode==='Relief'){
  image.onload=()=>{loaded=true;atlas(brush,Math.max(width,height)/470);if(render)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tex);if(W&&H)paint()};
- image.src='data:image/jpeg;base64,${mode === "Satellite" || mode === "Relief" ? photo.jpeg : ""}'
+ image.src='data:image/jpeg;base64,${mode === "Relief" ? photo.jpeg : ""}'
  }
  window.onresize=resize;new ResizeObserver(resize).observe(canvas);resize();
  })();</script></html>`;

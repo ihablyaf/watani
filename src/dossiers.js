@@ -2,7 +2,7 @@ import { StaffNotes } from "./dispatch";
 import { requestId } from "./live";
 import { View, usePrefs } from "./settings";
 import { Attach, Proof } from "./evidence";
-import { technical, deadline } from "../workflow";
+import { technical, topics, activeKinds, deadline } from "../workflow";
 import { Chips } from "./territory";
 import React, { useState, useEffect } from "react";
 import { Image, useWindowDimensions } from "react-native";
@@ -23,28 +23,37 @@ import {
 } from "./ui";
 import { locationText } from "./atlas";
 import { nextSteps, labels, statusList } from "../workflow";
-import services from "../services.json";
+import services from "./services";
 import { api } from "./client";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 export function Form({
-  params: { kind, area = null, village = null, point = "" },
+  params: { kind: initialKind, area = null, village = null, point = "" },
   nav,
   home,
 }) {
-  const { user, slots, run, refresh, token, busy, agent } = useApp();
+  const { user, run, refresh, busy, agent } = useApp();
   const [photo, image] = useState(null),
     [priority, rank] = useState("Normale");
   const { send } = useApp();
   const [request] = useState(requestId);
   const [place, p] = useState(point),
     [details, d] = useState(""),
-    [slot, s] = useState(""),
+    [choice, choose] = useState(null),
+    [other, specify] = useState(""),
+    [editing, edit] = useState(true),
     [msg, m] = useState("");
+  const incident = technical.includes(initialKind);
+  const kind = choice?.kind ?? initialKind;
+  const topic =
+    choice?.name === "Autre" ? "Autre · " + other.trim() : choice?.name;
+  const options = incident
+    ? [initialKind, ...technical.filter((k) => k !== initialKind)]
+    : [initialKind];
   const key =
       "draft-" +
       user.id +
       "-" +
-      kind +
+      initialKind +
       (area ? "-" + area + "-" + (village || "") : ""),
     service = services[kind];
   useEffect(() => {
@@ -54,6 +63,11 @@ export function Form({
           const x = JSON.parse(value);
           p(point || x.place);
           d(x.details);
+          if (x.choice) {
+            choose(x.choice);
+            specify(x.other || "");
+            edit(false);
+          }
           m("Brouillon restauré");
         }
       })
@@ -70,7 +84,7 @@ export function Form({
         details,
         area,
         village,
-        slot,
+        topic,
       });
       await AsyncStorage.removeItem(key).catch(() => {});
       if (queued) {
@@ -80,12 +94,81 @@ export function Form({
       await refresh();
       nav.replace("Dossier", { id });
     });
-  if (agent) return <Btn title="Accueil" on={home} />;
+  if (agent || (!activeKinds.includes(initialKind) && initialKind !== 22))
+    return <Btn title="Accueil" on={home} />;
   return (
     <View style={card}>
-      <SymbolBox kind={kind} />
-      <Heading title={service[2]} />
-      <T color={grey}>{service[5]} Données fictives uniquement.</T>
+      <Heading title={incident ? "Nouveau signalement" : service[2]} />
+      <T color={grey}>
+        {incident
+          ? "Quel problème souhaitez-vous signaler ?"
+          : "Quel est le motif de votre demande ?"}
+      </T>
+      {editing ? (
+        <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
+          {[
+            ...options.flatMap((k) =>
+              topics[k].map((name) => ({ name, kind: k })),
+            ),
+            { name: "Autre", kind: incident ? 22 : initialKind },
+          ].map((option) => (
+            <Tap
+              key={option.name}
+              on={() => {
+                choose(option);
+                edit(false);
+              }}
+              style={{
+                ...row,
+                gap: 6,
+                width: "48%",
+                flexGrow: 1,
+                minHeight: 48,
+                padding: 9,
+                borderRadius: 12,
+                backgroundColor:
+                  choice?.name === option.name ? green : "#e6f4ee",
+              }}
+            >
+              <I
+                n={
+                  option.name === "Autre"
+                    ? "more-horizontal"
+                    : services[option.kind][1]
+                }
+                s={16}
+                c={choice?.name === option.name ? "white" : green}
+              />
+              <T
+                b
+                size={13}
+                color={choice?.name === option.name ? "white" : green}
+              >
+                {option.name}
+              </T>
+            </Tap>
+          ))}
+        </View>
+      ) : (
+        <Btn
+          light
+          icon="edit-2"
+          title={choice.name + " · Modifier"}
+          on={() => edit(true)}
+        />
+      )}
+      {choice?.name === "Autre" && (
+        <Field
+          title="Précisez le motif"
+          value={other}
+          on={specify}
+          placeholder="De 3 à 80 caractères"
+        />
+      )}
+      <T size={13} color={grey}>
+        {incident ? "Service · " + service[4] : service[5]} · Données fictives
+        uniquement
+      </T>
       {area && (
         <View
           style={{
@@ -108,21 +191,6 @@ export function Form({
         </T>
       )}
       <Field title={service[3]} value={place} on={p} />
-      {kind === 6 && (
-        <>
-          <Heading
-            title="Créneaux"
-            action="Actualiser"
-            on={() => run(refresh)}
-          />
-          {!slots.length && <T>Aucun créneau disponible cette semaine.</T>}
-          <View style={{ ...row, flexWrap: "wrap" }}>
-            {slots.map((x) => (
-              <Btn key={x} title={x} light={slot !== x} on={() => s(x)} />
-            ))}
-          </View>
-        </>
-      )}
       <Field
         multi
         title="Description"
@@ -145,13 +213,27 @@ export function Form({
           <Attach photo={photo} set={image} />
         </>
       )}
-      <Btn disabled={busy} title="Envoyer la demande" icon="send" on={submit} />
+      <Btn
+        disabled={
+          busy ||
+          editing ||
+          !choice ||
+          (choice.name === "Autre" &&
+            (other.trim().length < 3 || other.trim().length > 80))
+        }
+        title="Envoyer la demande"
+        icon="send"
+        on={submit}
+      />
       <Btn
         light
         title="Garder un brouillon"
         on={() =>
           run(async () => {
-            await AsyncStorage.setItem(key, JSON.stringify({ place, details }));
+            await AsyncStorage.setItem(
+              key,
+              JSON.stringify({ place, details, choice, other }),
+            );
             m("Brouillon enregistré sur cet appareil.");
           })
         }
@@ -201,6 +283,7 @@ export function Cases({ compact, open, params, small }) {
         refNo(c.id),
         c.name,
         services[c.kind][2],
+        c.topic,
         c.place,
         locationText(c.area, c.village),
       ]
@@ -258,6 +341,11 @@ export function Cases({ compact, open, params, small }) {
           <SymbolBox kind={c.kind} />
           <View style={{ flex: 1, gap: 5 }}>
             <T b>{services[c.kind][2]}</T>
+            {!!c.topic && (
+              <T color={green} size={14}>
+                {c.topic}
+              </T>
+            )}
             <T color={grey} size={13}>
               {refNo(c.id)} · {agent ? c.name : services[c.kind][4]}
             </T>
@@ -321,6 +409,11 @@ export function Detail({ params: { id }, open }) {
         {!!c.area && (
           <T b color={green}>
             {locationText(c.area, c.village)}
+          </T>
+        )}
+        {!!c.topic && (
+          <T b color={green}>
+            {c.topic}
           </T>
         )}
         <T b>{c.place}</T>

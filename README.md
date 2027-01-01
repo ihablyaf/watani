@@ -1,4 +1,4 @@
-# WATANI • version mobile 0.5.3
+# WATANI • version mobile 0.5.4
 
 Prototype étudiant indépendant de services publics fictifs. Ne saisir aucune donnée réelle.
 
@@ -29,10 +29,10 @@ Mot de passe de démonstration commun `Watani26!`. Après le contrôle de l’ag
 
 - **Carte → Activité** affiche les interventions actives visibles du compte, avec densité et repères. Toucher un groupe puis une référence. Le bleu désigne un point communal indicatif et l’orange une paire de coordonnées. Un texte libre ne donne pas de géolocalisation précise.
 - **Carte → Comparer** donne une vue synchronisée de 2018 et 2024. Utiliser le curseur pour déplacer la séparation. Les deux vues demandent un téléphone compatible WebGL et une connexion.
-- **Carte → commune → Tableau communal** regroupe huit secteurs et les publications. Dans Projets, suivre un chantier ne vaut pas un vote. L’onglet des notifications permet de filtrer les abonnements.
+- **Carte → commune → Tableau communal** regroupe sept secteurs et les publications. Dans Projets, suivre un chantier ne vaut pas un vote. L’onglet des notifications permet de filtrer les abonnements.
 - **Comparer deux sites** ouvre une simulation spatiale de capacité à paramètres identiques. Placer les points A et B en choisissant une commune, puis une rue. Les populations sont comptées en entier à partir de points de référence. Les estimations ne mesurent pas l’accès réel.
 - **Guide** accepte notamment « suivi de mes dossiers » ou « dossier 12 ». Il rend une synthèse des statuts autorisés. L’orientation utilise un classement local sans génération de texte libre.
-- **Exercice de coordination** mémorise une hypothèse de capacité par région et scénario. Ce module ne traite aucune urgence.
+- **Signaler** ouvre le choix du lieu, puis 17 motifs et « Autre ». Les neuf démarches demandent un motif. Une précision libre de 3 à 80 caractères est requise pour « Autre ». Les dossiers existants restent consultables. Les anciennes versions du client doivent être mises à jour avant tout nouveau dépôt.
 
 ## Composants optionnels
 
@@ -46,7 +46,7 @@ Les clients connectés utilisent `/api/live` pour recevoir un signal sur WebSock
 
 L’application utilise uniquement des données d’exercice. **Carte → Explorer** donne accès à la mesure de distance et à la recherche des rues et établissements visibles après zoom. **Satellite** affiche la mosaïque 2024. **2018** montre l’autre millésime. Les données de la zone consultée passent par EOX et OpenFreeMap. Les toponymes actuels restent visibles. Ne pas déduire l’année de construction d’un bâtiment de ces vues. Google Maps reçoit la destination sur demande d’itinéraire externe.
 
-**Réglages** permet de tester le mode sombre, la taille du texte et les traductions partielles de la navigation. **Notifications** rassemble l’historique des dossiers visibles et les publications. Synchronisation pendant la session, sans notification système. Dans **Monde rural**, comparer le coût de deux scénarios par habitant des douars qui franchiraient le seuil. L’exercice de coordination ne déclenche aucune assistance.
+**Réglages** permet de tester le mode sombre, la taille du texte et les traductions partielles de la navigation. **Notifications** rassemble l’historique des dossiers visibles et les publications. Synchronisation pendant la session, sans notification système. Dans **Monde rural**, comparer le coût de deux scénarios par habitant des douars qui franchiraient le seuil.
 
 Les identifiants supplémentaires sont `national@watani.test`, `province@watani.test`, `commune@watani.test` et `chef@watani.test`. Mot de passe fictif commun `Watani26!`. Le national reçoit uniquement des agrégats du suivi. Les trois autres comptes portent sur le pilote de Marrakech. L’agent de coordination conserve un accès opérationnel étendu pour la démo. Dans le portefeuille, les QR de nouveaux dossiers connectés renvoient des codes à copier dans **Compte**. Un tiers connecté qui dispose du code peut lire la référence et l’état. Utiliser une base de test et des images sans personne identifiable.
 
@@ -60,9 +60,9 @@ Les identifiants supplémentaires sont `national@watani.test`, `province@watani.
 
 **Projets publics.** Depuis la fiche d’une commune, l’agent ou le responsable régional publie un projet, précise le budget et met à jour les dépenses et l’avancement. Les citoyens peuvent apporter ou retirer leur soutien. La rubrique Avis permet de simuler une annonce locale et les inscriptions bénévoles. Les douze projets initiaux sont inventés. Sans session, seul le jeu d’exemples est affiché. Après connexion, actualiser pour voir les modifications des autres participants.
 
-**Guide et portefeuille.** Le guide classe 21 démarches par similarité de mots et groupes de caractères en français, en arabe et en anglais avec quelques expressions en darija. Lecture française ou arabe selon les voix disponibles. Le portefeuille contient des reçus de dépôt sans valeur administrative et des dates de rappel locales. Le déverrouillage système est demandé sur mobile connecté. Le mode exercice et la version Web sont accessibles sans biométrie.
+**Guide et portefeuille.** Le guide classe neuf démarches par similarité de mots et groupes de caractères en français, en arabe et en anglais avec quelques expressions en darija. Lecture française ou arabe selon les voix disponibles. Le portefeuille contient des reçus de dépôt sans valeur administrative et des dates de rappel locales. Le déverrouillage système est demandé sur mobile connecté. Le mode exercice et la version Web sont accessibles sans biométrie.
 
-**Données transmises.** La localisation est facultative et limitée à la demande de l’utilisateur. Le calcul du territoire se fait sur l’appareil. Supprimer le repère avant le dépôt si les coordonnées ne doivent pas être enregistrées. Les tuiles de rues et de nuit passent par OpenFreeMap et révèlent la zone consultée au fournisseur. Le bouton météo envoie un point représentatif de la commune à Open-Meteo. Le cœur de l’atlas et la simulation locale restent utilisables hors connexion.
+**Données transmises.** La localisation est facultative et limitée à la demande de l’utilisateur. Le calcul du territoire se fait sur l’appareil. Supprimer le repère avant le dépôt si les coordonnées ne doivent pas être enregistrées. Les tuiles de rues et de nuit passent par OpenFreeMap et révèlent la zone consultée au fournisseur. Le cœur de l’atlas et la simulation locale restent utilisables hors connexion.
 
 ## Démonstration sur un seul téléphone
 
@@ -96,7 +96,7 @@ Ouvrir http://localhost:4200 dans deux profils de navigateur. La commande de com
 | Technicien Marrakech-Safi | terrain07@watani.test | Watani26! |
 | Responsable Marrakech-Safi | region07@watani.test | Watani26! |
 
-Les comptes terrain01 à terrain12 et region01 à region12 suivent la numérotation des régions. Chaque équipe ne reçoit que les interventions de voirie, d’eau, d’énergie et de propreté qui lui sont affectées. La vérification des accès se fait sur le serveur.
+Les comptes terrain01 à terrain12 et region01 à region12 suivent la numérotation des régions. Chaque équipe ne reçoit que les interventions techniques de sa région aux statuts Affecté, Intervention ou À contrôler. La vérification des accès se fait sur le serveur.
 
 ## Démonstration
 
@@ -104,7 +104,7 @@ Les comptes terrain01 à terrain12 et region01 à region12 suivent la numérotat
 2. Ouvrir le dossier côté agent depuis Demandes. Cliquer sur Prendre en charge puis préciser le renseignement manquant et demander un complément.
 3. Côté citoyen, actualiser le détail et envoyer le complément.
 4. Côté agent, actualiser, reprendre le dossier et renseigner le motif de validation. Le citoyen peut lire la réponse après actualisation.
-5. Essayer Rendez-vous pour vérifier la gestion des horaires. Les comptes de test partagent la même base.
+5. Essayer « Autre », préciser le motif et vérifier sa présence dans le suivi. Les comptes de test partagent la même base.
 
 ## Expo sur Android
 
@@ -139,10 +139,10 @@ Le fichier produit se trouve dans android/app/build/outputs/apk/release. La sign
 - src/ui.js contient les composants graphiques. src/client.js gère les appels et les jetons.
 - src/atlas.js gère la sélection des territoires. src/mapDocument.js dessine un maillage WebGL en relief ou une carte plane sur les appareils sans WebGL.
 - workflow.js regroupe les transitions et contrôles communs. src/local.js et src/workshop.js isolent la simulation sur appareil.
-- services.json décrit les 21 formulaires. Les indices servent d’identifiants persistants. Conserver leur ordre.
+- services.json décrit les neuf services actifs. Leurs clés numériques sont persistantes. src/services.js conserve les libellés des anciennes références et workflow.js valide les motifs.
 - civic.js définit les règles de publication, de participation et de budget partagées entre la simulation et l’API.
-- src/territory.js regroupe la participation citoyenne, la météo, le pilotage et la simulation rurale. src/guide.js et src/intent.js proposent les démarches. src/evidence.js gère les photos et le contrôle du reçu. src/hub.js contient les réglages, les notifications et les exercices.
-- server/api.mjs gère les utilisateurs, les sessions, les créneaux, les dossiers et les événements.
+- src/territory.js regroupe la participation citoyenne, le pilotage et la simulation rurale. src/guide.js et src/intent.js proposent les démarches. src/evidence.js gère les photos et le contrôle du reçu. src/hub.js contient les réglages et les notifications.
+- server/api.mjs gère les utilisateurs, les sessions, les dossiers et les événements.
 - server/test.mjs vérifie l’API avec une base en mémoire.
 - docs/Cahier-des-charges.pdf présente les exigences. Modifier le fichier HTML voisin et l’imprimer au format A4 avec les arrière-plans pour réviser le PDF.
 

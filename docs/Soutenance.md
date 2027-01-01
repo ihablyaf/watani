@@ -20,9 +20,9 @@ Le repère est modifiable. L’habitante peut aussi remplacer sa position par un
 
 ## 3 · Dépôt, de 3 à 4 min 30
 
-*Toucher Signaler un problème. Saisir « Avenue de la démo » et « Lampadaire en panne près de l’école ». Choisir Prioritaire, joindre une image d’essai et envoyer. Lire la référence.*
+*Toucher Signaler un problème et sélectionner Éclairage public. Saisir « Avenue de la démo » et « Lampadaire en panne près de l’école ». Choisir Prioritaire, joindre une image d’essai et envoyer. Lire la référence.*
 
-Le catalogue regroupe 21 démarches. Ici, nous utilisons la voirie. Une photo reste facultative. Le téléphone réduit l’image avant de l’envoyer. Le premier événement de l’historique donne la date et la référence du dépôt.
+Le catalogue regroupe neuf démarches. Nous choisissons un motif parmi les 17 proposés ou « Autre » pour préciser le problème. Ici, le dossier concerne l’énergie. Une photo reste facultative. Le téléphone réduit l’image avant de l’envoyer. Le premier événement de l’historique donne la date et la référence du dépôt.
 
 La priorité haute déclenche un indicateur de retard après douze heures sans mise à jour. Pour une priorité normale, le seuil est de quarante-huit heures. Nous avons choisi ces valeurs pour l’exercice. Elles ne constituent pas des délais réglementaires.
 
@@ -48,7 +48,7 @@ Le ratio divise le budget par la population de ces douars. Il ne mesure pas le n
 
 Le guide compare les mots et des groupes de trois caractères à des exemples de démarches. Il reconnaît certaines formulations courtes en arabe ou en darija. Les suggestions proviennent du catalogue. Une personne doit toujours vérifier le choix avant de déposer une demande.
 
-Le volet collectif permet de consulter des projets et des avis. Un habitant peut soutenir un projet ou retirer son soutien. Les exercices de coordination servent à préparer une discussion entre équipes. Ils ne préviennent aucun service de secours.
+Le volet collectif permet de consulter des projets et des avis. Un habitant peut soutenir un projet ou retirer son soutien. Les avis permettent de proposer une action bénévole.
 
 ## 7 · Pilotage, tests et conclusion, de 10 min 10 à 12 min
 
@@ -56,6 +56,6 @@ Le volet collectif permet de consulter des projets et des avis. Un habitant peut
 
 Le tableau national donne le nombre de dépôts, de résolutions et de retards par région. Ce compte n’accède ni aux photos ni aux noms des habitants. Le rôle distinct de coordination conserve une vue opérationnelle large pour la démonstration.
 
-Nous avons testé les droits d’accès, les transitions, les créneaux et les budgets. La version connectée utilise une API Node et SQLite. Un signal WebSocket demande aux écrans de relire les données autorisées. Nous avons aussi interrompu le réseau du technicien et vérifié la transmission du compte rendu à la reconnexion. La simulation conserve ses dossiers sur un seul appareil. Les deux espaces restent séparés.
+Nous avons testé les droits d’accès, les transitions, les motifs et les budgets. La version connectée utilise une API Node et SQLite. Un signal WebSocket demande aux écrans de relire les données autorisées. Nous avons aussi interrompu le réseau du technicien et vérifié la transmission du compte rendu à la reconnexion. La simulation conserve ses dossiers sur un seul appareil. Les deux espaces restent séparés.
 
 Le premier test terrain que nous proposons concerne l’éclairage public d’une commune volontaire. Nous mesurerions le temps de dépôt, la première réponse et le taux de réouverture. Pour l’habitante qui avait signalé la panne, le critère de réussite reste simple. Elle retrouve sa demande, sait qui l’a traitée et peut dire si la rue est de nouveau éclairée.

@@ -50,7 +50,7 @@ const profiles = {
     "Chef technique",
     "Dossiers techniques de ma commune",
     territoryActions,
-    "Voirie, eau, déchets et énergie uniquement.",
+    "Voirie, eau, déchets, énergie et autres incidents.",
   ],
   commune: [
     "home",

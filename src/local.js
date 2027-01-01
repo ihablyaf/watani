@@ -2,7 +2,6 @@
 import { initialBoard, changeBoard, visibleBoard } from "../civic";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
-  availableSlots,
   canRead,
   checkNew,
   checkNote,
@@ -40,7 +39,7 @@ export async function simulate(path, token, body) {
     if (path === "restart-casa") return {};
   }
   cases ??= [];
-  const slots = availableSlots(cases);
+
   const board =
     JSON.parse((await AsyncStorage.getItem(boardKey)) || "null") ||
     initialBoard();
@@ -53,7 +52,7 @@ export async function simulate(path, token, body) {
   if (path === "state")
     return {
       user,
-      slots,
+
       stats: role === "national" ? summary(cases) : undefined,
       board: visibleBoard(board, user),
       cases: cases
@@ -66,8 +65,6 @@ export async function simulate(path, token, body) {
   if (path === "cases") {
     const error = checkNew(body, places, villages);
     if (role !== "citoyen" || error) throw Error(error || "Accès refusé.");
-    if (body.kind === 6 && !slots.includes(body.slot))
-      throw Error("Choisissez un créneau disponible.");
     const id = cases.length + 1;
     cases.unshift({
       ...body,

@@ -31,7 +31,7 @@ with sync_playwright() as p:
  snap("split")
  click("Plan")
  click("Tableau communal")
- click("Transports")
+ click("Voirie")
  snap("ville")
  assert not errors,errors
  print("Emplacements, curseur et tableau communal validés")

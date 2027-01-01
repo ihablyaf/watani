@@ -18,7 +18,7 @@ import {
 import { useApp, refNo } from "./session";
 import { roles, deadline, summary } from "../workflow";
 import places from "../data/places.json";
-import services from "../services.json";
+import services from "./services";
 import { api } from "./client";
 import { pointOf, nearby } from "../planning";
 const fmt = (x) => Number(x).toLocaleString("fr-FR");
@@ -382,7 +382,7 @@ export function Dispatch({ open, small }) {
           {[
             ["Implantation", "map-pin", "Comparer deux sites"],
             ["Rural", "compass", "Monde rural"],
-            ["Exercice", "shield", "Exercice de coordination"],
+
             ["Pilotage", "bar-chart-2", "Pilotage"],
             ["Notifications", "bell", "Notifications"],
             ["Guide", "message-circle", "Guide WATANI"],

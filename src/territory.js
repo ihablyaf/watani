@@ -2,7 +2,7 @@ import { View, usePrefs } from "./settings";
 import { deadline, roles } from "../workflow";
 import { Attach, Proof } from "./evidence";
 import React, { useState, useMemo } from "react";
-import { ScrollView, TextInput, Platform } from "react-native";
+import { ScrollView } from "react-native";
 import { useApp } from "./session";
 import {
   T,
@@ -21,7 +21,7 @@ import { api } from "./client";
 import places from "../data/places.json";
 import villages from "../data/villages.json";
 import access from "../data/access.json";
-import anchors from "../data/anchors.json";
+
 import { initialBoard } from "../civic";
 const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 const demo = initialBoard();
@@ -51,48 +51,6 @@ export function Chips({ items, current, choose }) {
         </Tap>
       ))}
     </ScrollView>
-  );
-}
-export function Weather({ area }) {
-  const [result, update] = useState("");
-  const load = async () => {
-    const [x, y] = anchors[area] || anchors[area.slice(0, 6)];
-    update("Consultation…");
-    const ctrl = new AbortController(),
-      timer = setTimeout(() => ctrl.abort(), 8500);
-    try {
-      const url =
-        "https://api.open-meteo.com/v1/forecast?latitude=" +
-        (37 - y / 1e5).toFixed(2) +
-        "&longitude=" +
-        (x / 87000 - 18).toFixed(2) +
-        "&current=temperature_2m,wind_speed_10m,precipitation&timezone=auto";
-      const r = await fetch(url, { signal: ctrl.signal });
-      const { current: c } = await r.json();
-      if (!c) throw Error();
-      update(
-        c.temperature_2m +
-          " °C  ·  Vent " +
-          c.wind_speed_10m +
-          " km/h  ·  " +
-          c.precipitation +
-          " mm\nOpen-Meteo · " +
-          c.time.replace("T", " "),
-      );
-    } catch {
-      update("Météo indisponible. Vérifiez votre connexion.");
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-  return (
-    <View style={{ gap: 7 }}>
-      <Btn light title="Météo de la commune" icon="cloud" on={load} />
-      <T size={12} color={grey}>
-        {result ||
-          "Envoie un point de référence de la commune à Open-Meteo, sans votre position GPS."}
-      </T>
-    </View>
   );
 }
 export function Rural({ params, open }) {

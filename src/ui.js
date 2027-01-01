@@ -131,7 +131,7 @@ export function Field({ title, value, on, secret, multi, placeholder, mail }) {
   );
 }
 
-import services from "../services.json";
+import services from "./services";
 const colors = [
   ["#dcf3e8", green],
   ["#e3edff", "#325ea1"],

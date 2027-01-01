@@ -3,7 +3,7 @@ import { City } from "./src/city";
 import { useLive } from "./src/live";
 import { Sites } from "./src/sites";
 import { View, usePrefs } from "./src/settings";
-import { Options, Inbox, Exercise } from "./src/hub";
+import { Options, Inbox } from "./src/hub";
 import { SettingsProvider } from "./src/settings";
 import { Guide, Wallet } from "./src/guide";
 import { Board, Rural, Operations } from "./src/territory";
@@ -33,7 +33,7 @@ const pages = {
   Ville: City,
   Réglages: Options,
   Notifications: Inbox,
-  Exercice: Exercise,
+
   Guide,
   Portefeuille: Wallet,
   Projets: Board,
@@ -56,7 +56,7 @@ export default function App() {
 }
 function Root() {
   const { dark } = usePrefs();
-  const [state, set] = useState({ cases: [], slots: [] }),
+  const [state, set] = useState({ cases: [] }),
     [error, fail] = useState(""),
     [busy, lock] = useState(false),
     [ready, start] = useState(false);
@@ -72,7 +72,7 @@ function Root() {
     } catch (e) {
       if (e.status === 401 && token.current) {
         token.current = "";
-        set({ cases: [], slots: [] });
+        set({ cases: [] });
         await save("");
       }
       fail(e.message);
@@ -178,7 +178,7 @@ function Screen({ navigation: nav, route }) {
         "Ville",
         "Implantation",
         "Réglages",
-        "Exercice",
+
         "Services",
         "Carte",
         "Accueil",
@@ -367,7 +367,7 @@ function Screen({ navigation: nav, route }) {
             "Ville",
             "Implantation",
             "Réglages",
-            "Exercice",
+
             "Connexion",
             "Rural",
             "Guide",

@@ -19,7 +19,7 @@ import {
   row,
   card,
 } from "./ui";
-import services from "../services.json";
+import services from "./services";
 import { api, save } from "./client";
 export function Login({ params, nav }) {
   const { token, run, refresh, busy, user } = useApp();
@@ -78,7 +78,7 @@ export function Account({ nav }) {
       await api("logout", token.current);
       token.current = "";
       await save("");
-      set({ cases: [], slots: [] });
+      set({ cases: [] });
       nav.reset({ index: 0, routes: [{ name: "Accueil" }] });
     });
   return (
