@@ -1,4 +1,5 @@
 import { View, usePrefs } from "./settings";
+import { roles } from "../workflow";
 import { Workshop } from "./workshop";
 import { Verify } from "./evidence";
 import React, { useState, useEffect } from "react";
@@ -85,7 +86,7 @@ export function Account({ nav }) {
       <Heading title="Mon compte" />
       <View style={{ ...card, backgroundColor: "#064c43" }}>
         <T b color={gold}>
-          WATANI / {user.role.toUpperCase()} • DÉMO
+          {roles[user.role]} • DÉMO
         </T>
         <T b size={23} color="white">
           {user.name}
@@ -93,6 +94,12 @@ export function Account({ nav }) {
         <T color="white">{user.email}</T>
         <T color="#d1eae2">Profil fictif · {refNo(user.id)}</T>
       </View>
+      <Btn
+        light
+        icon="users"
+        title="Rôles et permissions"
+        on={() => nav.navigate("Rôles")}
+      />
       {user.role === "citoyen" ? (
         <Btn title="Mon portefeuille" on={() => nav.navigate("Portefeuille")} />
       ) : (

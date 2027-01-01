@@ -1,3 +1,4 @@
+import { RoleGuide } from "./src/roleGuide";
 import { City } from "./src/city";
 import { useLive } from "./src/live";
 import { Sites } from "./src/sites";
@@ -27,6 +28,7 @@ const Stack = createNativeStackNavigator();
 import { Context, useApp } from "./src/session";
 const pages = {
   Accueil: Home,
+  Rôles: RoleGuide,
   Implantation: Sites,
   Ville: City,
   Réglages: Options,
@@ -172,6 +174,7 @@ function Screen({ navigation: nav, route }) {
     if (
       !user &&
       ![
+        "Rôles",
         "Ville",
         "Implantation",
         "Réglages",
@@ -360,6 +363,7 @@ function Screen({ navigation: nav, route }) {
           {!user &&
           narrow &&
           ![
+            "Rôles",
             "Ville",
             "Implantation",
             "Réglages",

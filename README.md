@@ -1,6 +1,12 @@
-# WATANI • version mobile 0.5.2
+# WATANI • version mobile 0.5.3
 
 Prototype étudiant indépendant de services publics fictifs. Ne saisir aucune donnée réelle.
+
+## Rôles et permissions
+
+Depuis l’accueil déconnecté ou depuis Compte, ouvrir **Rôles et permissions**. Sélectionner un profil et faire défiler les six cas de Casablanca. Ces exemples fixes permettent de comparer chaque rôle au même stade, même après avoir modifié les dossiers de la démo. Le guide utilise les fonctions de lecture et de transition de `workflow.js`. Le bouton pour essayer un rôle est réservé à l’entrée dans la simulation et aux sessions Casablanca. Il ne modifie pas les droits des comptes du serveur.
+
+[Fiche des huit profils](docs/Roles-Watani.pdf) · [Capture au format téléphone](docs/web/roles.png). Pour contrôler les 48 combinaisons des profils et des exemples avec Edge et Playwright, lancer `python tools/roles.py` après démarrage de la version web sur le port 4200.
 
 ## Démo Casablanca à sept personnes
 

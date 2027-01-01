@@ -7,8 +7,33 @@ import { T, Btn, card, grey } from "./ui";
 import places from "../data/places.json";
 import { casa } from "./casablanca";
 import { api, save } from "./client";
+export function regionFor(role) {
+  return ["commune", "chef"].includes(role)
+    ? casa
+    : role === "province"
+      ? casa.slice(0, 6)
+      : ["responsable", "technicien"].includes(role)
+        ? "06"
+        : "";
+}
+
+export function useCasa(nav) {
+  const { token, run, refresh, user } = useApp();
+  return (role) =>
+    run(async () => {
+      if (user && !user.casaDemo) return;
+      const session = "local:" + role + ":" + regionFor(role) + ":casa";
+      await save(session);
+      token.current = session;
+      await refresh();
+      const routes = [{ name: "Accueil" }];
+      if (role === "responsable")
+        routes.push({ name: "Carte", params: { area: casa, activity: true } });
+      nav.reset({ index: routes.length - 1, routes });
+    });
+}
 export function StartCasa({ nav }) {
-  const { token, run, refresh } = useApp();
+  const enter = useCasa(nav);
   return (
     <View style={card}>
       <T b size={18}>
@@ -21,20 +46,13 @@ export function StartCasa({ nav }) {
       <Btn
         icon="map-pin"
         title="Démo Casablanca"
-        on={() =>
-          run(async () => {
-            token.current = "local:responsable:06:casa";
-            await save(token.current);
-            await refresh();
-            nav.reset({
-              index: 1,
-              routes: [
-                { name: "Accueil" },
-                { name: "Carte", params: { area: casa, activity: true } },
-              ],
-            });
-          })
-        }
+        on={() => enter("responsable")}
+      />
+      <Btn
+        light
+        title="Rôles et permissions"
+        icon="users"
+        on={() => nav.navigate("Rôles")}
       />
     </View>
   );
